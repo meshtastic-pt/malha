@@ -1149,7 +1149,7 @@ function loadCombinedTracerouteGraph() {
             const recs = receptionsThroughNode(focusedNodeId);
             const lastHops = new Set(recs.map(p => p.nodes[p.nodes.length - 1]));
             const gws = new Set(recs.filter(p => p.gateway_node_id != null).map(p => p.gateway_node_id));
-            d3.select('#strip-pkt-id').text('focus');
+            d3.select('#strip-pkt-id').text('foco');
             // route leading up to the cone: dominant prefix (source -> focused node)
             const prefixCounts = new Map();
             let bestPrefix = null, bestCount = 0;
@@ -1166,7 +1166,7 @@ function loadCombinedTracerouteGraph() {
                 const cn = nodeById.get(nid);
                 const isFocus = !isGwFocus && i === bestPrefix.length - 1;
                 hopChip(strip, {
-                    idx: isFocus ? 'focus' : '#' + i,
+                    idx: isFocus ? 'foco' : '#' + i,
                     label: cn ? cn.label : shortId(nid),
                     full: cn ? (cn.full || '') : '',
                     snr: i > 0 && bestPrefix.length > 1 ? edgeSnr(bestPrefix[i - 1], nid) : null,
@@ -1179,7 +1179,7 @@ function loadCombinedTracerouteGraph() {
             if (isGwFocus) {
                 strip.append('span').attr('class', 'hop-arrow').text('→');
                 hopChip(strip, {
-                    idx: 'focus',
+                    idx: 'foco',
                     label: n ? n.label : shortId(focusedNodeId),
                     full: n ? (n.full || '') : '',
                     snr: null,
@@ -1195,7 +1195,7 @@ function loadCombinedTracerouteGraph() {
         d3.select('#strip-pkt-id').text(tracedPacketId != null ? `#${tracedPacketId}` : '—');
         if (!p) {
             strip.append('span').style('color', 'var(--bs-secondary-color)').style('font-size', '12px')
-                .text('Select a reception to see its exact route.');
+                .text('Selecione uma receção para ver a rota exata.');
             return;
         }
         p.nodes.forEach((nid, i) => {
@@ -1247,7 +1247,7 @@ function loadCombinedTracerouteGraph() {
                 ? snrVals.reduce((sum, v) => sum + v, 0) / snrVals.length
                 : null;
             gg.append('div').attr('class', 'meshhead')
-                .html(`<b>Mesh pkt !${mid.toString(16).padStart(8, '0')}</b>`);
+                .html(`<b>Pacote mesh !${mid.toString(16).padStart(8, '0')}</b>`);
             gg.append('div').attr('class', 'muted')
                 .text(`${recs.length} ${recs.length !== 1 ? 'receções' : 'receção'} · ${lastHops.length} ${lastHops.length !== 1 ? 'últimos saltos' : 'último salto'}${avgSnr != null ? ' · SNR médio ' + avgSnr.toFixed(1) + ' dB' : ''}`);
             lastHops.sort((a, b) => byLast[b].length - byLast[a].length).forEach(last => {
@@ -1269,7 +1269,7 @@ function loadCombinedTracerouteGraph() {
                         .attr('href', `/packet/${p.packet_id}`)
                         .attr('target', '_blank')
                         .attr('rel', 'noopener')
-                        .attr('title', 'Open packet page in a new tab')
+                        .attr('title', 'Abrir a página do pacote num novo separador')
                         .text(`#${p.packet_id}`)
                         .on('click', (ev) => ev.stopPropagation());
                 });
