@@ -19,6 +19,7 @@ services:
       - MALLA_HOST=0.0.0.0
       - MALLA_PORT=5008
       - MALLA_DATABASE_FILE=/app/data/meshtastic_history.db
+      - MALLA_DATA_RETENTION_HOURS=${MALLA_DATA_RETENTION_HOURS:-0}
       - MALLA_NAME=${MALLA_NAME:-Malla}
       - MALLA_SECRET_KEY=${MALLA_SECRET_KEY:-dev-secret-key-change-in-production}
       # glibc mapea una arena de 64MB por thread y no la devuelve al SO;
@@ -44,6 +45,7 @@ services:
     environment:
       - TZ=Europe/Lisbon
       - MALLA_DATABASE_FILE=/app/data/meshtastic_history.db
+      - MALLA_DATA_RETENTION_HOURS=${MALLA_DATA_RETENTION_HOURS:-0}
       # MQTT Configuration - set these in your .env file
       - MALLA_MQTT_BROKER_ADDRESS=${MALLA_MQTT_BROKER_ADDRESS}
       - MALLA_MQTT_PORT=${MALLA_MQTT_PORT:-1883}
