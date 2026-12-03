@@ -471,7 +471,7 @@
 {% endblock %}
 
 {% block content %}
-<div class="container-fluid">
+<div class="container-fluid malha-home">
     {# Optional Markdown content defined in config.yaml #}
     {% if APP_CONFIG.home_markdown %}
     <div class="row mb-4">
@@ -496,6 +496,11 @@
                 <h2 class="h4 mb-1">Estado geral da malha</h2>
                 <p class="overview-subtitle">Leitura rápida dos nodes, gateways e tráfego observado nas últimas 24 horas.</p>
             </div>
+            <div class="d-flex align-items-center gap-2 flex-wrap">
+                <span id="refresh-status" class="refresh-status" role="status" aria-live="polite">Atualizado <span class="refresh-time">—</span></span>
+                <button id="refresh-now" type="button" class="btn btn-outline-secondary btn-sm" title="Atualizar agora" aria-label="Atualizar agora"><i class="bi bi-arrow-clockwise"></i></button>
+                <button id="refresh-toggle" type="button" class="btn btn-outline-secondary btn-sm" title="Pausar atualização automática" aria-label="Pausar atualização automática" aria-pressed="false"><i class="bi bi-pause-fill"></i></button>
+            </div>
         </div>
 
         <div class="row g-3">
@@ -504,7 +509,7 @@
                     <div class="card-body">
                         <div class="overview-card-main">
                             <div>
-                                <div class="overview-value">{{ stats.total_nodes }}</div>
+                                <div class="overview-value" data-metric="total_nodes">{{ stats.total_nodes }}</div>
                                 <div class="overview-label">Nodes conhecidos</div>
                             </div>
                             <div class="overview-icon"><i class="bi bi-diagram-3"></i></div>
@@ -519,7 +524,7 @@
                     <div class="card-body">
                         <div class="overview-card-main">
                             <div>
-                                <div class="overview-value">{{ stats.active_nodes_24h }}</div>
+                                <div class="overview-value" data-metric="active_nodes">{{ stats.active_nodes_24h }}</div>
                                 <div class="overview-label">Nodes ativos</div>
                             </div>
                             <div class="overview-icon"><i class="bi bi-activity"></i></div>
@@ -536,7 +541,7 @@
                     <div class="card-body">
                         <div class="overview-card-main">
                             <div>
-                                <div class="overview-value">{{ gateway_count }}</div>
+                                <div class="overview-value" data-metric="gateways">{{ gateway_count }}</div>
                                 <div class="overview-label">Gateways</div>
                             </div>
                             <div class="overview-icon"><i class="bi bi-broadcast-pin"></i></div>
@@ -551,7 +556,7 @@
                     <div class="card-body">
                         <div class="overview-card-main">
                             <div>
-                                <div class="overview-value">{{ stats.packet_types|length }}</div>
+                                <div class="overview-value" data-metric="protocols">{{ stats.packet_types|length }}</div>
                                 <div class="overview-label">Tipos de pacotes</div>
                             </div>
                             <div class="overview-icon"><i class="bi bi-box"></i></div>
@@ -566,7 +571,7 @@
                     <div class="card-body">
                         <div class="overview-card-main">
                             <div>
-                                <div class="overview-value">{{ total_packets_display }}</div>
+                                <div class="overview-value" data-metric="total_packets">{{ total_packets_display }}</div>
                                 <div class="overview-label">Mensagens</div>
                             </div>
                             <div class="overview-icon"><i class="bi bi-envelope-paper"></i></div>
@@ -581,14 +586,14 @@
                     <div class="card-body">
                         <div class="overview-card-main">
                             <div>
-                                <div class="overview-value">{{ stats.success_rate }}%</div>
+                                <div class="overview-value" data-metric="success_rate">{{ stats.success_rate }}%</div>
                                 <div class="overview-label">Processadas</div>
                             </div>
                             <div class="overview-icon"><i class="bi bi-check2-circle"></i></div>
                         </div>
                         <div>
                             <p class="overview-note mb-2">Taxa de pacotes tratados com sucesso.</p>
-                            <div class="progress overview-progress" role="progressbar" aria-label="Taxa de sucesso" aria-valuenow="{{ stats.success_rate }}" aria-valuemin="0" aria-valuemax="100">
+                            <div class="progress overview-progress" role="progressbar" data-progress="success_rate" aria-label="Taxa de sucesso" aria-valuenow="{{ stats.success_rate }}" aria-valuemin="0" aria-valuemax="100">
                                 <div class="progress-bar" style="width: {{ stats.success_rate }}%;"></div>
                             </div>
                         </div>
@@ -608,18 +613,24 @@
                         <span class="analytics-card-icon"><i class="bi bi-graph-up-arrow"></i></span>
                         <div>
                             <h5 class="mb-0">Tendência de atividade</h5>
-                            <small>Últimos 7 dias</small>
+                            <small id="timelinePeriodLabel">Últimos 7 dias</small>
                         </div>
                     </div>
-                    <span class="analytics-card-chip">Rede</span>
+                    <div class="btn-group btn-group-sm" id="timelineRangeButtons" role="group" aria-label="Período de atividade">
+                        <button class="btn btn-outline-secondary" type="button" data-range="24h">24h</button>
+                        <button class="btn btn-outline-secondary" type="button" data-range="7d">7d</button>
+                        <button class="btn btn-outline-secondary" type="button" data-range="30d">30d</button>
+                        <button class="btn btn-outline-secondary" type="button" data-range="all">Tudo</button>
+                    </div>
                 </div>
                 <div class="card-body">
                     <div id="timeSeriesChartLoading" class="text-center py-4">
                         <div class="spinner-border text-primary" role="status">
                             <span class="visually-hidden">A carregar...</span>
                         </div>
-                        <p class="mt-2 text-muted">Carregar os dados do grafico...</p>
+                        <p class="mt-2 text-muted">A carregar os dados do gráfico...</p>
                     </div>
+                    <div id="activityTimelinePanelsError" class="text-center py-4 text-muted" style="display: none;">Não foi possível carregar os dados. <button class="btn btn-link" type="button" onclick="refreshDashboard()">Tentar novamente</button></div>
                     <canvas id="timeSeriesChart" style="height: 300px; display: none;"></canvas>
                 </div>
             </div>
@@ -643,9 +654,9 @@
                         <div class="health-row">
                             <div class="health-row-header">
                                 <div class="health-row-title">Taxa de sucesso das SMS</div>
-                                <div class="health-row-value">{{ stats.success_rate }}%</div>
+                                <div class="health-row-value" data-metric="success_rate">{{ stats.success_rate }}%</div>
                             </div>
-                            <div class="progress health-progress" role="progressbar" aria-label="Taxa de sucesso" aria-valuenow="{{ stats.success_rate }}" aria-valuemin="0" aria-valuemax="100">
+                            <div class="progress health-progress" role="progressbar" data-progress="success_rate" aria-label="Taxa de sucesso" aria-valuenow="{{ stats.success_rate }}" aria-valuemin="0" aria-valuemax="100">
                                 <div class="progress-bar" style="width: {{ stats.success_rate }}%;"></div>
                             </div>
                             <p class="health-note">Pacotes processados sem erro.</p>
@@ -655,9 +666,9 @@
                             {% set gateway_diversity = (gateway_count / 10 * 100)|int if gateway_count <= 10 else 100 %}
                             <div class="health-row-header">
                                 <div class="health-row-title">Diversidade de gateways</div>
-                                <div class="health-row-value">{{ gateway_count }}</div>
+                                <div class="health-row-value" data-metric="gateways">{{ gateway_count }}</div>
                             </div>
-                            <div class="progress health-progress" role="progressbar" aria-label="Diversidade de gateways" aria-valuenow="{{ gateway_diversity }}" aria-valuemin="0" aria-valuemax="100">
+                            <div class="progress health-progress" role="progressbar" data-progress="gateways" aria-label="Diversidade de gateways" aria-valuenow="{{ gateway_diversity }}" aria-valuemin="0" aria-valuemax="100">
                                 <div class="progress-bar" style="width: {{ gateway_diversity }}%;"></div>
                             </div>
                             <p class="health-note">Mais fontes melhoram a cobertura e validação dos dados.</p>
@@ -665,11 +676,11 @@
 
                         <div class="health-summary">
                             <div class="health-summary-item">
-                                <div class="health-summary-value">{{ stats.recent_packets }}</div>
+                                <div class="health-summary-value" data-metric="recent_packets">{{ stats.recent_packets }}</div>
                                 <div class="health-summary-label">Recentes (1h)</div>
                             </div>
                             <div class="health-summary-item">
-                                <div class="health-summary-value">{{ stats.packet_types|length }}</div>
+                                <div class="health-summary-value" data-metric="protocols">{{ stats.packet_types|length }}</div>
                                 <div class="health-summary-label">Protocolos</div>
                             </div>
                         </div>
@@ -888,19 +899,19 @@
                     <div class="metric-grid">
                         <div class="metric-tile" style="--metric-color: #3ec57e;">
                             <div class="metric-tile-label">Nodes conhecidos</div>
-                            <div class="metric-tile-value">{{ stats.total_nodes }}</div>
+                            <div class="metric-tile-value" data-metric="total_nodes">{{ stats.total_nodes }}</div>
                         </div>
                         <div class="metric-tile" style="--metric-color: #2fbf71;">
                             <div class="metric-tile-label">Ativos em 24h</div>
-                            <div class="metric-tile-value">{{ stats.active_nodes_24h }}</div>
+                            <div class="metric-tile-value" data-metric="active_nodes">{{ stats.active_nodes_24h }}</div>
                         </div>
                         <div class="metric-tile" style="--metric-color: #d9a514;">
                             <div class="metric-tile-label">Gateways</div>
-                            <div class="metric-tile-value">{{ gateway_count }}</div>
+                            <div class="metric-tile-value" data-metric="gateways">{{ gateway_count }}</div>
                         </div>
                         <div class="metric-tile" style="--metric-color: #13b7d8;">
                             <div class="metric-tile-label">Protocolos</div>
-                            <div class="metric-tile-value">{{ stats.packet_types|length }}</div>
+                            <div class="metric-tile-value" data-metric="protocols">{{ stats.packet_types|length }}</div>
                         </div>
                     </div>
                 </div>
@@ -923,15 +934,15 @@
                     <div class="metric-grid">
                         <div class="metric-tile" style="--metric-color: #3ec57e;">
                             <div class="metric-tile-label">Total de SMS</div>
-                            <div class="metric-tile-value">{{ "{:,}".format(stats.total_packets).replace(",", " ") }}</div>
+                            <div class="metric-tile-value" data-metric="total_packets">{{ "{:,}".format(stats.total_packets).replace(",", " ") }}</div>
                         </div>
                         <div class="metric-tile" style="--metric-color: #2fbf71;">
                             <div class="metric-tile-label">Recentes (1h)</div>
-                            <div class="metric-tile-value">{{ stats.recent_packets }}</div>
+                            <div class="metric-tile-value" data-metric="recent_packets">{{ stats.recent_packets }}</div>
                         </div>
                         <div class="metric-tile metric-tile-wide" style="--metric-color: {{ success_color }};">
                             <div class="metric-tile-label">Taxa de sucesso</div>
-                            <div class="metric-tile-value">{{ stats.success_rate }}%</div>
+                            <div class="metric-tile-value" data-metric="success_rate">{{ stats.success_rate }}%</div>
                         </div>
                     </div>
                 </div>
@@ -997,43 +1008,47 @@
 {% endblock %}
 
 {% block extra_js %}
+<script type="module" src="{{ url_for('static', filename='js/auto-refresh.js') }}"></script>
 <script>
-// Load analytics data asynchronously to improve initial page load time
-let analyticsData = null;
-let chartInstances = {}; // Store chart instances for theme updates
+// All dashboard data comes from /api/v1 (single envelope contract via
+// window.MallaAPI). The heavy summary endpoint feeds KPIs, the activity
+// timeline, signal histograms, top talkers and protocol share; derived
+// views (gateway activity, node-activity buckets, hop mix, recent lists)
+// use their documented v1 list endpoints.
+const V1 = '/api/v1';
 
-// Get theme-aware colors for charts
+// ---------------------------------------------------------------------------
+// Theme-aware palettes
+// ---------------------------------------------------------------------------
+function tokenColor(name, fallback) {
+    const value = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+    return value || fallback;
+}
+
 function getChartColors() {
-    const computedStyle = getComputedStyle(document.documentElement);
     const isDark = document.documentElement.getAttribute('data-bs-theme') === 'dark';
 
     return {
-        // Text colors
-        textColor: computedStyle.getPropertyValue('--bs-body-color').trim(),
-        mutedTextColor: computedStyle.getPropertyValue('--bs-secondary-color').trim(),
+        textColor: tokenColor('--malla-text', '#17212e'),
+        mutedTextColor: tokenColor('--malla-text-muted', '#5b6b7c'),
+        gridColor: tokenColor('--malla-border', '#dfe5ec'),
+        surface: tokenColor('--malla-surface', '#ffffff'),
 
-        // Grid and border colors
-        gridColor: isDark ? 'rgba(255, 255, 255, 0.1)' : 'rgba(0, 0, 0, 0.1)',
-        borderColor: computedStyle.getPropertyValue('--bs-border-color').trim(),
+        primary: tokenColor('--malla-primary', '#2563eb'),
+        success: tokenColor('--malla-success', '#15803d'),
+        info: tokenColor('--malla-info', '#0e7490'),
+        warning: tokenColor('--malla-warning-strong', '#d97706'),
+        danger: tokenColor('--malla-danger', '#c0392b'),
+        secondary: tokenColor('--malla-text-muted', '#5b6b7b'),
 
-        // Chart colors (theme-aware)
-        primary: computedStyle.getPropertyValue('--bs-primary').trim(),
-        success: computedStyle.getPropertyValue('--bs-success').trim(),
-        info: computedStyle.getPropertyValue('--bs-info').trim(),
-        warning: computedStyle.getPropertyValue('--bs-warning').trim(),
-        danger: computedStyle.getPropertyValue('--bs-danger').trim(),
-        secondary: computedStyle.getPropertyValue('--bs-secondary').trim(),
-
-        // Background colors with transparency
-        primaryBg: isDark ? 'rgba(13, 110, 253, 0.2)' : 'rgba(13, 110, 253, 0.1)',
-        successBg: isDark ? 'rgba(25, 135, 84, 0.2)' : 'rgba(25, 135, 84, 0.1)',
-        infoBg: isDark ? 'rgba(13, 202, 240, 0.2)' : 'rgba(13, 202, 240, 0.1)',
-        warningBg: isDark ? 'rgba(255, 193, 7, 0.2)' : 'rgba(255, 193, 7, 0.1)',
-        dangerBg: isDark ? 'rgba(220, 53, 69, 0.2)' : 'rgba(220, 53, 69, 0.1)',
+        primaryBg: isDark ? 'rgba(62, 197, 126, 0.2)' : 'rgba(62, 197, 126, 0.1)',
+        successBg: isDark ? 'rgba(74, 222, 128, 0.2)' : 'rgba(21, 128, 61, 0.1)',
+        infoBg: isDark ? 'rgba(56, 189, 248, 0.2)' : 'rgba(8, 145, 178, 0.1)',
+        warningBg: isDark ? 'rgba(251, 191, 36, 0.2)' : 'rgba(217, 119, 6, 0.1)',
+        dangerBg: isDark ? 'rgba(248, 113, 113, 0.2)' : 'rgba(192, 57, 43, 0.1)',
     };
 }
 
-// Get default chart options with theme support
 function getDefaultChartOptions() {
     const colors = getChartColors();
 
@@ -1042,88 +1057,31 @@ function getDefaultChartOptions() {
         maintainAspectRatio: false,
         plugins: {
             legend: {
-                labels: {
-                    color: colors.textColor
-                }
+                labels: { color: colors.textColor }
             }
         },
         scales: {
             x: {
-                ticks: {
-                    color: colors.mutedTextColor
-                },
-                grid: {
-                    color: colors.gridColor
-                }
+                ticks: { color: colors.mutedTextColor },
+                grid: { color: colors.gridColor }
             },
             y: {
-                ticks: {
-                    color: colors.mutedTextColor
-                },
-                grid: {
-                    color: colors.gridColor
-                },
+                ticks: { color: colors.mutedTextColor },
+                grid: { color: colors.gridColor },
                 beginAtZero: true
             }
         }
     };
 }
 
-// Update all charts when theme changes
+// Re-theme every chart on theme toggle
 function updateChartsForTheme() {
-    if (analyticsData) {
-        // Destroy existing charts
-        Object.values(chartInstances).forEach(chart => {
-            if (chart) chart.destroy();
-        });
-        chartInstances = {};
-
-        // Recreate charts with new theme
-        createTimeSeriesChart(analyticsData.temporal_patterns);
-        createNodeActivityChart(analyticsData.node_statistics);
-        createGatewayActivityChart(analyticsData.gateway_distribution);
-        createSignalDistributionChart(analyticsData.signal_quality);
-        createHopDistributionChart(analyticsData.hop_distribution);
-        createPacketTypesChart(analyticsData.packet_types);
-    }
+    refreshDashboard({ silent: true });
 }
 
-// Initialize dashboard when page loads
-document.addEventListener('DOMContentLoaded', function () {
-    // Load analytics data asynchronously
-    loadAnalyticsData();
-
-    // Listen for theme changes and update charts
-    window.addEventListener('themeChanged', function(event) {
-        updateChartsForTheme();
-    });
-});
-
-async function loadAnalyticsData() {
-    try {
-        const response = await fetch('/api/analytics');
-        if (!response.ok) {
-            throw new Error(`HTTP error! status: ${response.status}`);
-        }
-        analyticsData = await response.json();
-
-        // Render all charts and tables with loaded data
-        createTimeSeriesChart(analyticsData.temporal_patterns);
-        createNodeActivityChart(analyticsData.node_statistics);
-        createGatewayActivityChart(analyticsData.gateway_distribution);
-        createSignalDistributionChart(analyticsData.signal_quality);
-        createHopDistributionChart(analyticsData.hop_distribution);
-        createPacketTypesChart(analyticsData.packet_types);
-        populateTopNodesRanking(analyticsData.top_nodes);
-
-    } catch (error) {
-        console.error('Error loading analytics data:', error);
-        // Hide loading spinners and show error message
-        hideAllLoadingSpinners();
-        showErrorMessage('Failed to load chart data. Please refresh the page.');
-    }
-}
-
+// ---------------------------------------------------------------------------
+// Loading helpers
+// ---------------------------------------------------------------------------
 function hideLoadingSpinner(chartId) {
     const loading = document.getElementById(chartId + 'Loading');
     const chart = document.getElementById(chartId);
@@ -1131,85 +1089,156 @@ function hideLoadingSpinner(chartId) {
     if (chart) chart.style.display = 'block';
 }
 
+function hideById(id) {
+    const el = document.getElementById(id);
+    if (el) el.style.display = 'none';
+}
+
+function showById(id, display = '') {
+    const el = document.getElementById(id);
+    if (el) el.style.display = display;
+}
+
 function hideAllLoadingSpinners() {
-    const spinners = document.querySelectorAll('[id$="Loading"]');
-    spinners.forEach(spinner => spinner.style.display = 'none');
+    document.querySelectorAll('[id$="Loading"]').forEach(spinner => spinner.style.display = 'none');
 }
 
-function showErrorMessage(message) {
-    // You could implement a toast notification here
-    console.error(message);
-}
+// ---------------------------------------------------------------------------
+// v1 access helpers
+// ---------------------------------------------------------------------------
+let lastSummary = null;
+let chartInstances = {}; // chart instances for theme updates
 
-function createTimeSeriesChart(temporalData) {
-    if (!temporalData || !temporalData.hourly_breakdown) return;
-
-    hideLoadingSpinner('timeSeriesChart');
-    const ctx = document.getElementById('timeSeriesChart');
-    if (!ctx) return;
-
-    // Determine timezone offset for display.
-    // getTimezoneOffset() returns minutes *behind* UTC (positive = west), so negate
-    // to get the number of minutes to add to UTC to reach local time.
+function tzOffsetMinutes() {
     const tzPref = (typeof getTimezonePreference === 'function') ? getTimezonePreference() : 'local';
-    const tzOffsetMinutes = (tzPref === 'utc') ? 0 : -new Date().getTimezoneOffset();
+    return (tzPref === 'utc') ? 0 : -new Date().getTimezoneOffset();
+}
 
-    // The API returns data bucketed by UTC hour (0-23).  Rotate into local time by
-    // computing, for each local hour L, which UTC hour contributed its data.
-    // For half-hour / quarter-hour timezones we round to the nearest whole hour –
-    // this is the same approximation a UTC-only chart already makes per bucket.
-    const tzOffsetHours = Math.round(tzOffsetMinutes / 60);
+function validRange(range) {
+    return ['24h', '7d', '30d', 'all'].includes(range) ? range : null;
+}
 
-    // Build a UTC-indexed lookup: utcCounts[utcHour] = total_packets
-    const utcCounts = new Array(24).fill(0);
-    temporalData.hourly_breakdown.forEach(item => {
-        utcCounts[item.hour] = item.total_packets;
-    });
-
-    // Build chart arrays ordered by local hour (0 → 23)
-    const labels = [];
-    const data = [];
-    for (let localHour = 0; localHour < 24; localHour++) {
-        // The +24 before the outer % 24 ensures the result is non-negative in
-        // JavaScript, where (negative % positive) can return a negative number.
-        const utcHour = ((localHour - tzOffsetHours) % 24 + 24) % 24;
-        labels.push(`${localHour}:00`);
-        data.push(utcCounts[utcHour]);
+/** Paginate a v1 collection endpoint (bounded; caps documented per caller). */
+async function pagedV1(path, { maxPages = 20, pageSize = 500 } = {}) {
+    const rows = [];
+    let page = 1;
+    let hasNext = true;
+    while (hasNext && page <= maxPages) {
+        const sep = path.includes('?') ? '&' : '?';
+        const { data, meta } = await window.MallaAPI.getDetailed(
+            `${path}${sep}page=${page}&page_size=${pageSize}`,
+            { silent: true }
+        );
+        rows.push(...(Array.isArray(data) ? data : []));
+        hasNext = !!(meta && meta.pagination && meta.pagination.has_next);
+        page += 1;
     }
+    return rows;
+}
 
+// ---------------------------------------------------------------------------
+// Activity timeline (Malha line chart, 24h / 7d / 30d / all via v1
+// stats/summary `activity`; the range lives in the URL).
+// ---------------------------------------------------------------------------
+let timelineData = null;
+let timelineRange = null;
+let pendingPollTimer = null;
+
+
+function hexToRgba(hex, alpha) {
+    let h = (hex || '').trim().replace('#', '');
+    if (h.length === 3) h = h.split('').map(c => c + c).join('');
+    if (h.length !== 6) return `rgba(128, 128, 128, ${alpha})`;
+    const n = parseInt(h, 16);
+    return `rgba(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255}, ${alpha})`;
+}
+
+function formatCompact(value) {
+    return Math.abs(value) >= 1000
+        ? new Intl.NumberFormat('en', { notation: 'compact', maximumFractionDigits: 1 }).format(value)
+        : String(value);
+}
+
+function syncRangeButtons(range) {
+    const label = document.getElementById('timelinePeriodLabel');
+    if (label) label.textContent = ({'24h': 'Últimas 24 horas', '7d': 'Últimos 7 dias', '30d': 'Últimos 30 dias', all: 'Todo o histórico'})[range];
+    document.querySelectorAll('#timelineRangeButtons button[data-range]').forEach(b => {
+        const active = b.dataset.range === range;
+        b.classList.toggle('active', active);
+        b.setAttribute('aria-pressed', String(active));
+    });
+}
+
+function urlRangeKey() {
+    return new URLSearchParams(window.location.search).get('range');
+}
+
+function rangeFromUrl() {
+    const param = urlRangeKey();
+    if (!param) return null;
+    if (validRange(param)) return param;
+    // The dashboard's timeline has no 15m/1h/6h preset; map the shared global
+    // range onto the nearest selector without rewriting the URL.
+    if (param === '15m' || param === '1h' || param === '6h') return '24h';
+    if (param === 'custom') return '7d';
+    return null;
+}
+
+function setRangeInUrl(range) {
+    const url = new URL(window.location);
+    url.searchParams.set('range', range);
+    window.history.replaceState({}, '', url);
+}
+
+function showTimelineBackfillProgress() {
+    showById('timeSeriesChartLoading', '');
+    hideById('timeSeriesChart');
+    const text = document.querySelector('#timeSeriesChartLoading p');
+    if (text) text.textContent = 'A preparar o histórico diário...';
+}
+
+function renderTimelinePanels() {
+    if (!timelineData || !timelineData.buckets) return;
+    hideLoadingSpinner('timeSeriesChart');
     const colors = getChartColors();
-    const options = getDefaultChartOptions();
-
+    const ctx = document.getElementById('timeSeriesChart');
+    if (chartInstances.timeSeriesChart) chartInstances.timeSeriesChart.destroy();
     chartInstances.timeSeriesChart = new Chart(ctx, {
         type: 'line',
         data: {
-            labels: labels,
+            labels: timelineData.buckets.map(b => b.bucket),
             datasets: [{
-                label: 'Messages per Hour',
-                data: data,
-                borderColor: colors.info,
-                backgroundColor: colors.infoBg,
-                tension: 0.1
-            }]
+                label: 'Mensagens recebidas',
+                data: timelineData.buckets.map(b => b.total_packets || 0),
+                borderColor: colors.primary,
+                backgroundColor: colors.primaryBg,
+                fill: true,
+                tension: 0.1,
+            }],
         },
-        options: options
+        options: getDefaultChartOptions(),
     });
 }
 
+// ---------------------------------------------------------------------------
+// Chart.js analytics (theme-aware via CSS tokens)
+// ---------------------------------------------------------------------------
 function createNodeActivityChart(nodeData) {
     if (!nodeData || !nodeData.activity_distribution) return;
 
     hideLoadingSpinner('nodeActivityChart');
+    showById('nodeActivityChartWrapper', 'block');
     const ctx = document.getElementById('nodeActivityChart');
     if (!ctx) return;
 
     const activityDist = nodeData.activity_distribution;
     const colors = getChartColors();
 
+    if (chartInstances.nodeActivityChart) chartInstances.nodeActivityChart.destroy();
     chartInstances.nodeActivityChart = new Chart(ctx, {
         type: 'doughnut',
         data: {
-            labels: ['Muito Ativo (>100)', 'Moderadamente Ativo (10-100)', 'Levemente Ativo (1-10)', 'Inativo'],
+            labels: ['Muito ativo (>100)', 'Moderadamente ativo (10-100)', 'Pouco ativo (1-10)', 'Inativo (visto em 7d)'],
             datasets: [{
                 data: [
                     activityDist.very_active || 0,
@@ -1217,7 +1246,9 @@ function createNodeActivityChart(nodeData) {
                     activityDist.lightly_active || 0,
                     activityDist.inactive || 0
                 ],
-                backgroundColor: [colors.success, colors.info, colors.warning, colors.danger]
+                backgroundColor: [colors.success, colors.info, colors.warning, colors.danger],
+                borderColor: colors.surface,
+                borderWidth: 2,
             }]
         },
         options: {
@@ -1226,9 +1257,7 @@ function createNodeActivityChart(nodeData) {
             plugins: {
                 legend: {
                     position: 'bottom',
-                    labels: {
-                        color: colors.textColor
-                    }
+                    labels: { color: colors.textColor, boxWidth: 12 }
                 }
             }
         }
@@ -1236,13 +1265,12 @@ function createNodeActivityChart(nodeData) {
 }
 
 function createGatewayActivityChart(gatewayData) {
-    if (!gatewayData || gatewayData.length === 0) return;
-
     hideLoadingSpinner('gatewayActivityChart');
+    showById('gatewayActivityChartWrapper', 'block');
     const ctx = document.getElementById('gatewayActivityChart');
     if (!ctx) return;
+    if (!gatewayData || gatewayData.length === 0) return;
 
-    // Take top 10 gateways by packet count
     const topGateways = gatewayData.slice(0, 10);
     const labels = topGateways.map(g => g.gateway_id || 'Unknown');
     const data = topGateways.map(g => g.total_packets || 0);
@@ -1250,22 +1278,21 @@ function createGatewayActivityChart(gatewayData) {
     const colors = getChartColors();
     const options = getDefaultChartOptions();
 
-    // Generate gradient colors for bars
     const barColors = data.map((_, index) => {
-        const opacity = 0.8 - (index * 0.05); // Gradually decrease opacity
-        return `rgba(13, 110, 253, ${Math.max(opacity, 0.3)})`;
+        const opacity = 0.85 - (index * 0.06);
+        return hexToRgba(colors.primary, Math.max(opacity, 0.3));
     });
 
-    // Customize options for bar chart
     options.plugins.legend.display = false;
     options.scales.x.ticks.maxRotation = 45;
 
+    if (chartInstances.gatewayActivityChart) chartInstances.gatewayActivityChart.destroy();
     chartInstances.gatewayActivityChart = new Chart(ctx, {
         type: 'bar',
         data: {
             labels: labels,
             datasets: [{
-                label: 'Messagens Recebidas',
+                label: 'Mensagens recebidas',
                 data: data,
                 backgroundColor: barColors,
                 borderColor: colors.primary,
@@ -1277,8 +1304,7 @@ function createGatewayActivityChart(gatewayData) {
 }
 
 // Two small-multiple histograms (RSSI/SNR as measured at the reporting
-// gateway) replace the old four-bucket bars: fine 5 dB / 2 dB bins show the
-// actual distribution shape, gaps included.
+// gateway): fine 5 dB / 2 dB bins show the actual distribution shape.
 function createSignalDistributionChart(signalData) {
     if (!signalData) return;
 
@@ -1300,10 +1326,6 @@ function createSignalDistributionChart(signalData) {
     });
 }
 
-// Per-bar signal-quality ramp: theme success → warning → danger, using the
-// same good/bad semantics as the quality badges elsewhere in the UI. The
-// x-axis already encodes the value, so color is a redundant cue (the chart
-// stays readable under color-vision deficiency via position alone).
 function parseCssColor(str) {
     if (!str) return null;
     str = str.trim();
@@ -1316,8 +1338,7 @@ function parseCssColor(str) {
     return null;
 }
 
-// Mix in linear light so the green→amber→red midpoints stay vivid instead
-// of dipping through dark olive.
+// Mix in linear light so the green→amber→red midpoints stay vivid.
 function mixRgb(c1, c2, t) {
     const ch = (i) => {
         const a = Math.pow(c1[i] / 255, 2.2);
@@ -1343,16 +1364,13 @@ function createHistogramChart(canvasId, histogram, opts) {
     const caption = document.getElementById(opts.captionId);
     if (caption) {
         caption.textContent = (total > 0 && opts.avg !== null && opts.avg !== undefined)
-            ? `média ${opts.avg.toFixed(1)} ${opts.unit} · ${total.toLocaleString()} pacotes`
+            ? `avg ${opts.avg.toFixed(1)} ${opts.unit} · ${total.toLocaleString()} pkts`
             : 'sem dados';
     }
     if (!bins.length) return;
 
     const width = histogram.bin_width;
-    // The edge bins may be accumulators: everything above overflow_start
-    // (RSSI ≥ -60 dBm: co-located nodes) and everything below underflow_end
-    // (RSSI < -130 dBm: stray sub-sensitivity readings) collapse into one
-    // bar each, so the main body keeps its resolution and a stable axis.
+    // Edge bins are accumulators (see repository): keep a stable axis.
     const overflowStart = histogram.overflow_start;
     const underflowEnd = histogram.underflow_end;
     const isOverflowBin = (index) =>
@@ -1360,10 +1378,6 @@ function createHistogramChart(canvasId, histogram, opts) {
     const isUnderflowBin = (index) =>
         underflowEnd !== undefined && bins[index].start === underflowEnd - width;
 
-    // Color each bar by where its bin center sits on the good→bad scale.
-    // Full success at the "Excellent" boundary the badges use (RSSI -70 dBm /
-    // SNR +5 dB), full danger near the LoRa demodulation floor (-125 dBm /
-    // -15 dB), warning halfway; accumulator bins clamp to the nearest end.
     const ramp = [colors.success, colors.warning, colors.danger].map(parseCssColor);
     const rampOk = opts.quality && ramp.every(Boolean);
     const barColors = bins.map((b) => {
@@ -1399,12 +1413,12 @@ function createHistogramChart(canvasId, histogram, opts) {
                         title: (items) => {
                             const start = bins[items[0].dataIndex].start;
                             if (isOverflowBin(items[0].dataIndex)) {
-                                return `${start} ${opts.unit} ou superior`;
+                                return `${start} ${opts.unit} and above`;
                             }
                             if (isUnderflowBin(items[0].dataIndex)) {
-                                return `inferior a ${start + width} ${opts.unit}`;
+                                return `below ${start + width} ${opts.unit}`;
                             }
-                            return `${start} a ${start + width} ${opts.unit}`;
+                            return `${start} to ${start + width} ${opts.unit}`;
                         },
                         label: (item) => {
                             const count = bins[item.dataIndex].count;
@@ -1417,14 +1431,11 @@ function createHistogramChart(canvasId, histogram, opts) {
             scales: {
                 x: {
                     grid: { display: false },
+                    border: { display: false },
                     ticks: {
                         color: colors.mutedTextColor,
                         maxRotation: 0,
                         autoSkip: false,
-                        // Label only clean bin edges (every 20 dBm / 8 dB —
-                        // the card is narrow at every breakpoint) plus the
-                        // overflow accumulator; the tooltip carries the
-                        // exact per-bin ranges.
                         callback: function (value, index) {
                             const start = bins[index].start;
                             if (isOverflowBin(index)) return '≥' + start;
@@ -1448,15 +1459,14 @@ function createHistogramChart(canvasId, histogram, opts) {
     });
 }
 
-// Real hop counts (hop_start - hop_limit) over the last 24h as an ordered
-// column chart. The old doughnut lost the ordering and collapsed everything
-// past 2 hops into a single "3+" slice, which on this network hid ~78% of
-// the traffic; the full 0..7 spread is the actual routing story.
+// Real hop counts over the last 24h as an ordered column chart. Derived
+// client-side from /api/v1/packets (bounded to the 10 most recent pages of
+// 500 = 5k packets; a documented approximation on very busy days).
 function createHopDistributionChart(hopDistribution) {
     hideLoadingSpinner('hopDistributionChart');
     const ctx = document.getElementById('hopDistributionCanvas');
     if (!ctx) return;
-    if (!Array.isArray(hopDistribution) || hopDistribution.length === 0) return;
+    if (!hopDistribution || hopDistribution.length === 0) return;
 
     if (chartInstances.hopDistributionChart) {
         chartInstances.hopDistributionChart.destroy();
@@ -1465,12 +1475,10 @@ function createHopDistributionChart(hopDistribution) {
 
     const colors = getChartColors();
 
-    // Dense 0..N axis (Meshtastic hop fields are 3-bit, so N <= 7);
-    // zero-fill so absent hop counts keep their slot.
     const byHops = new Map(hopDistribution.map(d => [d.hops, d.count]));
     const maxHops = Math.max(...byHops.keys(), 3);
     const hops = [];
-    for (let h = 0; h <= maxHops; h++) {
+    for (let h = 0; h <= Math.min(maxHops, 7); h++) {
         hops.push({ hops: h, count: byHops.get(h) || 0 });
     }
 
@@ -1483,7 +1491,7 @@ function createHopDistributionChart(hopDistribution) {
     const caption = document.getElementById('hopDistributionCaption');
     if (caption && total) {
         caption.textContent =
-            `diretos ${(100 * direct / total).toFixed(1)}% · média ${avgHops.toFixed(1)} hops · ${total.toLocaleString()} pacotes`;
+            `direto ${(100 * direct / total).toFixed(1)}% · média ${avgHops.toFixed(1)} hops · ${total.toLocaleString()} pkts`;
     }
 
     chartInstances.hopDistributionChart = new Chart(ctx, {
@@ -1492,7 +1500,9 @@ function createHopDistributionChart(hopDistribution) {
             labels: hops.map(d => d.hops === 0 ? 'direto' : String(d.hops)),
             datasets: [{
                 data: hops.map(d => d.count),
-                backgroundColor: colors.primary,
+                backgroundColor: hexToRgba(colors.primary, 0.75),
+                borderColor: colors.primary,
+                borderWidth: 1,
                 borderRadius: { topLeft: 3, topRight: 3 },
                 borderSkipped: 'bottom',
                 maxBarThickness: 24
@@ -1520,6 +1530,7 @@ function createHopDistributionChart(hopDistribution) {
             scales: {
                 x: {
                     grid: { display: false },
+                    border: { display: false },
                     ticks: { color: colors.mutedTextColor, maxRotation: 0 }
                 },
                 y: {
@@ -1537,30 +1548,35 @@ function createHopDistributionChart(hopDistribution) {
     });
 }
 
-function createPacketTypesChart(packetTypes) {
-    if (!packetTypes || packetTypes.length === 0) return;
+function createPacketTypesChart(transportTypes) {
+    hideById('packetTypesChartLoading');
+    if (!transportTypes || transportTypes.length === 0) return;
 
     hideLoadingSpinner('packetTypesChart');
+    const wrapper = document.getElementById('packetTypesChartWrapper');
+    if (wrapper) wrapper.style.display = 'block';
     const ctx = document.getElementById('packetTypesChart');
     if (!ctx) return;
 
-    const labels = packetTypes.map(pt => pt.portnum_name || 'Unknown');
-    const data = packetTypes.map(pt => pt.count);
+    const labels = transportTypes.map(pt => pt.portnum_name || 'Unknown');
+    const data = transportTypes.map(pt => pt.count);
     const colors = getChartColors();
 
-    // Generate a variety of colors for different packet types
     const themeColors = [
         colors.primary, colors.success, colors.info, colors.warning,
         colors.danger, colors.secondary, colors.primary, colors.success
     ];
 
+    if (chartInstances.packetTypesChart) chartInstances.packetTypesChart.destroy();
     chartInstances.packetTypesChart = new Chart(ctx, {
-        type: 'pie',
+        type: 'doughnut',
         data: {
             labels: labels,
             datasets: [{
                 data: data,
-                backgroundColor: themeColors.slice(0, data.length)
+                backgroundColor: themeColors.slice(0, data.length),
+                borderColor: colors.surface,
+                borderWidth: 2,
             }]
         },
         options: {
@@ -1569,15 +1585,16 @@ function createPacketTypesChart(packetTypes) {
             plugins: {
                 legend: {
                     position: 'bottom',
-                    labels: {
-                        color: colors.textColor
-                    }
+                    labels: { color: colors.textColor, boxWidth: 12 }
                 }
             }
         }
     });
 }
 
+// ---------------------------------------------------------------------------
+// Malha active-node ranking
+// ---------------------------------------------------------------------------
 function populateTopNodesRanking(topNodes) {
     const loading = document.getElementById('topNodesLoading');
     const ranking = document.getElementById('topNodesRanking');
@@ -1703,8 +1720,275 @@ function populateTopNodesRanking(topNodes) {
         ranking.appendChild(item);
     });
 }
-</script>
+async function loadGatewayActivity({ silent = true } = {}) {
+    try {
+        const rows = await window.MallaAPI.get(`${V1}/gateways?hours=24&page_size=500`, { silent });
+        const mapped = (rows || [])
+            .map(g => ({ gateway_id: g.gateway_id || 'Unknown', total_packets: g.packet_count ?? 0 }))
+            .sort((a, b) => b.total_packets - a.total_packets);
+        createGatewayActivityChart(mapped);
+    } catch (error) {
+        hideById('gatewayActivityChartLoading');
+        if (!silent) console.error('Gateway activity load failed:', error);
+    }
+}
 
-<!-- Chart.js for analytics charts -->
-<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+async function loadNodeActivityDistribution({ silent = true } = {}) {
+    try {
+        const nodes = await pagedV1(`${V1}/nodes?order=desc`, { maxPages: 20 });
+        let very = 0, moderate = 0, light = 0;
+        nodes.forEach(n => {
+            const c = n.packet_count_24h ?? 0;
+            if (c > 100) very += 1;
+            else if (c > 10) moderate += 1;
+            else if (c > 0) light += 1;
+        });
+        const seen7d = (lastSummary && lastSummary.totals && lastSummary.totals.nodes_seen_7d) || 0;
+        const inactive = Math.max(seen7d - (very + moderate + light), 0);
+        createNodeActivityChart({
+            activity_distribution: {
+                very_active: very,
+                moderately_active: moderate,
+                lightly_active: light,
+                inactive,
+            }
+        });
+    } catch (error) {
+        hideById('nodeActivityChartLoading');
+        if (!silent) console.error('Node activity load failed:', error);
+    }
+}
+
+async function loadHopDistribution({ silent = true } = {}) {
+    try {
+        const since = new Date(Date.now() - 24 * 3600e3).toISOString();
+        // Bounded to 10 pages x 500 = 5k newest packets (see pagedV1).
+        const packets = await pagedV1(`${V1}/packets?since=${encodeURIComponent(since)}&order=desc`, { maxPages: 10 });
+        const byHops = new Map();
+        let total = 0;
+        packets.forEach(p => {
+            const h = p.hop_count;
+            if (h === null || h === undefined || h < 0 || h > 7) return;
+            byHops.set(h, (byHops.get(h) || 0) + 1);
+            total += 1;
+        });
+        if (!total) return;
+        createHopDistributionChart([...byHops.entries()].map(([hops, count]) => ({ hops, count })));
+    } catch (error) {
+        hideById('hopDistributionChartLoading');
+        if (!silent) console.error('Hop distribution load failed:', error);
+    }
+}
+
+async function loadGatewayCount({ silent = true } = {}) {
+    try {
+        const { meta } = await window.MallaAPI.getDetailed(`${V1}/gateways?page=1&page_size=1`, { silent });
+        const total = meta && meta.pagination ? meta.pagination.total : null;
+        if (total !== null) {
+            updateMetric('gateways', Number(total));
+        }
+    } catch (error) { /* footer-style metric: silent */ }
+}
+
+// ---------------------------------------------------------------------------
+// Summary application (KPIs + charts) — the accent class on the success tile
+// is recomputed on every refresh, never inherited from server render.
+// ---------------------------------------------------------------------------
+function updateMetric(name, value) {
+    if (value === undefined || value === null) return;
+    document.querySelectorAll(`[data-metric="${name}"]`).forEach(el => {
+        el.textContent = Number(value).toLocaleString('pt-PT') + (name === 'success_rate' ? '%' : '');
+        if (name === 'success_rate') {
+            const card = el.closest('.overview-card');
+            if (card) card.style.setProperty('--metric-color', value >= 95 ? '#2fbf71' : value >= 85 ? '#d9a514' : '#dc3545');
+        }
+    });
+    document.querySelectorAll(`[data-progress="${name}"]`).forEach(el => {
+        const pct = Math.max(0, Math.min(100, name === 'gateways' ? value * 10 : value));
+        el.setAttribute('aria-valuenow', pct);
+        el.querySelector('.progress-bar').style.width = `${pct}%`;
+    });
+}
+
+function applySummaryKpis(summary) {
+    const t = summary.totals || {};
+    updateMetric('total_nodes', t.total_nodes);
+    updateMetric('active_nodes', t.active_nodes_24h);
+    updateMetric('total_packets', t.total_packets);
+    updateMetric('recent_packets', t.recent_packets);
+    updateMetric('success_rate', t.success_rate);
+    updateMetric('protocols', (summary.transport_types || []).length);
+}
+
+function applySummaryCharts(summary) {
+    const activity = summary.activity || {};
+    if (activity.pending) {
+        showTimelineBackfillProgress();
+        if (!pendingPollTimer) {
+            pendingPollTimer = setTimeout(() => {
+                pendingPollTimer = null;
+                if (document.visibilityState !== 'hidden') refreshSummary({ silent: true });
+            }, 1000);
+        }
+    } else if (activity.buckets) {
+        hideById('activityTimelinePanelsError');
+        timelineData = activity;
+        renderTimelinePanels();
+    }
+
+    createSignalDistributionChart(summary.signal_quality);
+    populateTopNodesRanking(summary.top_nodes);
+    createPacketTypesChart(summary.transport_types);
+}
+
+async function refreshSummary({ silent = false } = {}) {
+    const range = validRange(timelineRange) ? timelineRange : '7d';
+    try {
+        const summary = await window.MallaAPI.get(
+            `${V1}/stats/summary?range=${encodeURIComponent(range)}&tz_offset=${tzOffsetMinutes()}`,
+            { silent }
+        );
+        lastSummary = summary;
+        applySummaryKpis(summary);
+        applySummaryCharts(summary);
+        return true;
+    } catch (error) {
+        if (!silent) {
+            hideAllLoadingSpinners();
+            // Surface the timeline failure with a working retry (the old
+            // loadActivityTimeline global is gone).
+            const errBox = document.getElementById('activityTimelinePanelsError');
+            if (errBox) errBox.style.display = '';
+            console.error('Summary load failed:', error);
+        }
+        return false;
+    }
+}
+
+function stampUpdated() {
+    const timeEl = document.querySelector('#refresh-status .refresh-time');
+    if (timeEl) {
+        timeEl.textContent = new Date().toLocaleTimeString([], {
+            hour: '2-digit', minute: '2-digit', second: '2-digit'
+        });
+    }
+}
+
+async function refreshDashboard({ silent = false } = {}) {
+    const ok = await refreshSummary({ silent });
+    if (!ok && !silent) return; // first load failed: leave skeletons + error toast shown
+    await Promise.allSettled([
+        loadGatewayActivity({ silent }),
+        loadNodeActivityDistribution({ silent }),
+        loadHopDistribution({ silent }),
+        loadGatewayCount({ silent: true }),
+    ]);
+    stampUpdated();
+}
+
+// Initialize dashboard when DOM is ready.
+document.addEventListener('DOMContentLoaded', function () {
+    // Range: URL param wins, then last-used, then 7d. Only write the URL when
+    // the range did not come from it, or a shared ?range=6h link is rewritten
+    // to the stored/default value while the timeline keeps the URL's range.
+    const urlKey = urlRangeKey();
+    const urlRange = rangeFromUrl();
+    timelineRange = urlRange
+        || (() => { try { return validRange(localStorage.getItem('mallaTimelineRange')) || '7d'; } catch (e) { return '7d'; } })();
+    if (!urlKey) setRangeInUrl(timelineRange);
+    syncRangeButtons(timelineRange);
+
+    refreshDashboard();
+
+    // Range switcher: only the summary endpoint is range-scoped.
+    const rangeButtons = document.getElementById('timelineRangeButtons');
+    if (rangeButtons) {
+        rangeButtons.addEventListener('click', function (event) {
+            const button = event.target.closest('button[data-range]');
+            const range = button && validRange(button.dataset.range) ? button.dataset.range : null;
+            if (range && range !== timelineRange) {
+                timelineRange = range;
+                try { localStorage.setItem('mallaTimelineRange', range); } catch (e) { /* private mode */ }
+                setRangeInUrl(range);
+                syncRangeButtons(range);
+                refreshSummary();
+                // Keep the global context in lock-step (marks overridden so
+                // table pages do not loop back onto us).
+                if (window.MallaRange) {
+                    window.MallaRange.set(range, null, { via: 'override' });
+                }
+            }
+        });
+    }
+
+    // Global range drives this page when changed from the navbar: map the
+    // preset onto the dashboard selector (custom/15m/6h fall back to the
+    // nearest of 24h/7d for the timeline; the KPI tiles re-query either way).
+    if (window.MallaRange) {
+        window.MallaRange.onRangeChange(function (range, meta) {
+            if (meta && meta.via === 'override') return; // this page caused it
+            var key = range.key;
+            var mapped = ['24h', '7d', '30d', 'all'].includes(key) ? key
+                : (key === '15m' || key === '1h' || key === '6h') ? '24h' : '7d';
+            if (mapped !== timelineRange) {
+                timelineRange = mapped;
+                try { localStorage.setItem('mallaTimelineRange', mapped); } catch (e) { /* private mode */ }
+                syncRangeButtons(mapped);
+                // No setRangeInUrl here: the address bar keeps the global key
+                // that caused this change; writing the mapped value would
+                // clobber it (reload/share would silently yield the mapping).
+            }
+            // The address bar keeps the global key written by range-context
+            // (including 15m/1h/6h/custom); rewriting it to `mapped` would make
+            // reloads and shared links disagree with the navbar.
+            refreshSummary();
+        });
+    }
+
+    // Auto-refresh: 30s, pausable; manual refresh button
+    if (window.AutoRefresh) {
+        const refresher = new window.AutoRefresh({
+            intervalMs: 30000,
+            pauseLabel: 'Pausar atualização automática',
+            playLabel: 'Retomar atualização automática',
+            onRefresh: () => refreshDashboard({ silent: true }),
+            pauseButton: document.getElementById('refresh-toggle'),
+        });
+        refresher.start();
+        window.dashboardRefresher = refresher;
+    } else {
+        console.warn('auto-refresh module unavailable; running static');
+    }
+
+    const refreshNow = document.getElementById('refresh-now');
+    if (refreshNow) {
+        refreshNow.addEventListener('click', async () => {
+            refreshNow.disabled = true;
+            try {
+                if (window.dashboardRefresher) {
+                    await window.dashboardRefresher.refreshNow();
+                } else {
+                    await refreshDashboard({ silent: true });
+                }
+            } finally {
+                refreshNow.disabled = false;
+            }
+        });
+    }
+
+    // Theme changes re-theme every chart
+    window.addEventListener('themeChanged', function () {
+        updateChartsForTheme();
+    });
+
+    // Re-render the timeline when crossing the phone breakpoint so tick
+    // density matches the new panel width.
+    const narrowQuery = window.matchMedia('(max-width: 575.98px)');
+    if (typeof narrowQuery.addEventListener === 'function') {
+        narrowQuery.addEventListener('change', function () {
+            if (timelineData) renderTimelinePanels();
+        });
+    }
+});
+</script>
 {% endblock %}

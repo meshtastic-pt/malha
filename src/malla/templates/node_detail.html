@@ -147,7 +147,7 @@
         padding: 4px 8px;
     }
     .neighbor-card {
-        border-left: 4px solid #007bff;
+        border-left: 4px solid var(--malla-primary);
         margin-bottom: 0.5rem;
     }
     .vertical-header {
@@ -269,7 +269,7 @@
             <!-- Basic Information -->
             <div class="card mb-4">
                 <div class="card-header">
-                    <h5><i class="bi bi-info-circle"></i> Informação Node</h5>
+                    <h2 class="h5"><i class="bi bi-info-circle"></i> Informação Node</h2>
                 </div>
                 <div class="card-body">
                     <div class="row">
@@ -378,7 +378,7 @@
             <!-- Telemetry History -->
             <div class="card mb-4" id="telemetry-card" data-node-id="{{ node.node_id }}">
                 <div class="card-header d-flex justify-content-between align-items-center flex-wrap gap-2">
-                    <h5 class="mb-0"><i class="bi bi-thermometer-half"></i> Histórico de telemetria</h5>
+                    <h2 class="h5 mb-0"><i class="bi bi-thermometer-half"></i> Histórico de telemetria</h2>
                     <div class="d-flex flex-wrap gap-2">
                         <div class="btn-group btn-group-sm" role="group" id="telemetry-range" aria-label="Período da telemetria">
                             <button type="button" class="btn btn-outline-primary" data-range="1d">1D</button>
@@ -423,7 +423,7 @@
             {% if location %}
             <div class="card mb-4">
                 <div class="card-header">
-                    <h5><i class="bi bi-geo-alt"></i> Informação da Localização</h5>
+                    <h2 class="h5"><i class="bi bi-geo-alt"></i> Informação da Localização</h2>
                 </div>
                 <div class="card-body">
                     <div class="row">
@@ -461,7 +461,7 @@
 
                     <!-- Current Location Map -->
                     <div class="mt-3">
-                        <div id="current-location-map" style="height: 300px; border: 1px solid #dee2e6; border-radius: 0.375rem; margin-bottom: 15px;"></div>
+                        <div id="current-location-map" style="height: 300px; border: 1px solid var(--malla-border); border-radius: 0.375rem; margin-bottom: 15px;"></div>
                         <a href="https://www.google.com/maps?q={{ location.latitude }},{{ location.longitude }}"
                            target="_blank" class="btn btn-sm btn-outline-primary">
                             <i class="bi bi-map"></i> Ver Google Maps
@@ -474,11 +474,11 @@
             <!-- Location History Map -->
             <div class="card mb-4" id="location-history-card" style="display: none;">
                 <div class="card-header">
-                    <h5><i class="bi bi-map"></i> Histórico de localizações no mapa</h5>
+                    <h2 class="h5"><i class="bi bi-map"></i> Histórico de localizações no mapa</h2>
                     <small class="text-muted">Coordenadas históricas de GPS enviadas por este node</small>
                 </div>
                 <div class="card-body">
-                    <div id="location-history-map" style="height: 400px; border: 1px solid #dee2e6; border-radius: 0.375rem;">
+                    <div id="location-history-map" style="height: 400px; border: 1px solid var(--malla-border); border-radius: 0.375rem;">
                         <div class="d-flex align-items-center justify-content-center h-100">
                             <div class="text-center">
                                 <div class="spinner-border text-primary" role="status">
@@ -519,7 +519,7 @@
             {% if protocols %}
             <div class="card mb-4">
                 <div class="card-header">
-                    <h5><i class="bi bi-graph-up"></i> Utilização do Protocolo</h5>
+                    <h2 class="h5"><i class="bi bi-graph-up"></i> Utilização do Protocolo</h2>
                 </div>
                 <div class="card-body">
                     <div class="table-responsive">
@@ -575,7 +575,7 @@
             {% if recent_packets or recent_reported_packets %}
             <div class="card mb-4">
                 <div class="card-header">
-                    <h5><i class="bi bi-clock-history"></i> Pacotes Recentes</h5>
+                    <h2 class="h5"><i class="bi bi-clock-history"></i> Pacotes Recentes</h2>
                 </div>
                 <div class="card-body">
                     <!-- Tab selector -->
@@ -643,9 +643,9 @@
                                             <td>
                                                 {% if packet.rssi %}
                                                     {% if packet.is_grouped %}
-                                                        <span class="text-info">{{ packet.rssi }}</span>
+                                                        <span class="text-info">{{ packet.rssi|format_rssi }}</span>
                                                     {% else %}
-                                                        {{ packet.rssi }} dBm
+                                                        {{ packet.rssi|format_rssi }} dBm
                                                     {% endif %}
                                                 {% else %}
                                                     -
@@ -654,9 +654,9 @@
                                             <td>
                                                 {% if packet.snr %}
                                                     {% if packet.is_grouped %}
-                                                        <span class="text-info">{{ packet.snr }}</span>
+                                                        <span class="text-info">{{ packet.snr|format_snr }}</span>
                                                     {% else %}
-                                                        {{ packet.snr }} dB
+                                                        {{ packet.snr|format_snr }} dB
                                                     {% endif %}
                                                 {% else %}
                                                     -
@@ -722,14 +722,14 @@
                                             </td>
                                             <td>
                                                 {% if packet.rssi is not none %}
-                                                    {{ packet.rssi }} dBm
+                                                    {{ packet.rssi|format_rssi }} dBm
                                                 {% else %}
                                                     -
                                                 {% endif %}
                                             </td>
                                             <td>
                                                 {% if packet.snr is not none %}
-                                                    {{ packet.snr }} dB
+                                                    {{ packet.snr|format_snr }} dB
                                                 {% else %}
                                                     -
                                                 {% endif %}
@@ -787,7 +787,7 @@
                                                 {% if gw_entry %}
                                                     {% if gw_entry.hop_count == 0 %}
                                                         <td class="text-center">
-                                                            <span class="text-success fw-bold" data-bs-toggle="tooltip" title="{% if gw_entry.rssi is not none %}RSSI: {{ gw_entry.rssi }} dBm {% endif %}{% if gw_entry.snr is not none %}SNR: {{ gw_entry.snr }} dB{% endif %}">0</span>
+                                                            <span class="text-success fw-bold" data-bs-toggle="tooltip" title="{% if gw_entry.rssi is not none %}RSSI: {{ gw_entry.rssi|format_rssi }} dBm {% endif %}{% if gw_entry.snr is not none %}SNR: {{ gw_entry.snr|format_snr }} dB{% endif %}">0</span>
                                                         </td>
                                                     {% else %}
                                                         <td class="text-center">{{ gw_entry.hop_count }}</td>
@@ -812,18 +812,43 @@
 
         <!-- Neighbors & Analytics -->
         <div class="col-lg-4">
+            <!-- Quick Actions -->
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h2 class="h5"><i class="bi bi-lightning"></i> Ações Rápidas</h2>
+                </div>
+                <div class="card-body">
+                    <div class="d-grid gap-2">
+                        <a href="/packets?from_node={{ node.node_id }}" class="btn btn-outline-primary text-start">
+                            <i class="bi bi-box"></i> Ver todos os pacotes
+                        </a>
+                        {% if location %}
+                        <a href="/map?highlight={{ node.node_id }}" class="btn btn-outline-info text-start">
+                            <i class="bi bi-map"></i> Ver no mapa
+                        </a>
+                        {% endif %}
+                        <a href="/traceroute?from_node={{ node.node_id }}" class="btn btn-outline-warning text-start">
+                            <i class="bi bi-route"></i> Ver Traceroutes
+                        </a>
+                        <a href="{{ url_for('node.node_reach', node_id=node.node_id) }}" class="btn btn-outline-success text-start">
+                            <i class="bi bi-broadcast"></i> Alcance
+                        </a>
+                    </div>
+                </div>
+            </div>
+
             <!-- Received Gateways -->
             {% if received_gateways %}
             <div class="card mb-4">
                 <div class="card-header">
-                    <h5><i class="bi bi-broadcast"></i> Gateways Recebidos</h5>
+                    <h2 class="h5"><i class="bi bi-broadcast"></i> Gateways Recebidos</h2>
                     <small class="text-muted">Gateways que receberam pacotes deste node</small>
                 </div>
                 <div class="card-body">
                     {% for gateway in received_gateways %}
                     <div class="neighbor-card card">
                         <div class="card-body p-2">
-                            <h6 class="card-title mb-1">
+                            <h3 class="h6 card-title mb-1">
                                 {% if gateway.gateway_node_id %}
                                     {{ node_link(gateway.gateway_node_id, gateway.display_name) }}
                                 {% else %}
@@ -832,7 +857,7 @@
                                 {% if gateway.is_direct %}
                                     <span class="badge bg-success ms-1" title="Direct connection (0 hops)">Direto</span>
                                 {% endif %}
-                            </h6>
+                            </h3>
                             <div class="row">
                                 <div class="col-6">
                                     <small><strong>Pacotes:</strong> {{ gateway.packet_count }}</small>
@@ -855,7 +880,7 @@
                             <div class="row mt-1">
                                 <div class="col-6">
                                     {% if gateway.avg_rssi %}
-                                        <small><strong>RSSI:</strong> {{ gateway.avg_rssi }} dBm</small>
+                                        <small><strong>RSSI:</strong> {{ gateway.avg_rssi|format_rssi }} dBm</small>
                                         {% if gateway.is_direct %}
                                             <i class="bi bi-info-circle text-muted"
                                                data-bs-toggle="tooltip"
@@ -882,27 +907,6 @@
             </div>
             {% endif %}
 
-            <!-- Quick Actions -->
-            <div class="card">
-                <div class="card-header">
-                    <h5><i class="bi bi-lightning"></i> Ações Rápidas</h5>
-                </div>
-                <div class="card-body">
-                    <div class="d-grid gap-2">
-                        <a href="/packets?from_node={{ node.node_id }}" class="btn btn-outline-primary">
-                            <i class="bi bi-box"></i> Ver todos os pacotes
-                        </a>
-                        {% if location %}
-                        <a href="/map?highlight={{ node.node_id }}" class="btn btn-outline-info">
-                            <i class="bi bi-map"></i> Ver no mapa
-                        </a>
-                        {% endif %}
-                        <a href="/traceroute?from_node={{ node.node_id }}" class="btn btn-outline-warning">
-                            <i class="bi bi-route"></i> Ver Traceroutes
-                        </a>
-                    </div>
-                </div>
-            </div>
         </div>
     </div>
 </div>
@@ -941,6 +945,17 @@
 {% endif %}
 
 <script data-node-id="{{ node.node_id }}">
+// Landmarks must be uniquely named, but the map library stamps its own
+// aria-label on the canvas during init — re-apply ours a few times so it wins.
+function setMapCanvasLabel(containerId, label) {
+    const apply = () => {
+        const canvas = document.querySelector(`#${containerId} canvas`);
+        if (canvas) canvas.setAttribute('aria-label', label);
+    };
+    apply();
+    [200, 600, 1500].forEach((delay) => setTimeout(apply, delay));
+}
+
 document.addEventListener('DOMContentLoaded', function() {
     // Set progress bar widths from data attributes
     document.querySelectorAll('.progress-bar[data-width]').forEach(function(bar) {
@@ -1044,6 +1059,8 @@ function loadCurrentLocationMap() {
         currentLocation.latitude,
         currentLocation.longitude
     ], 15);
+    // Landmarks must be uniquely named: this page embeds two maps.
+    setMapCanvasLabel('current-location-map', 'Current location map');
 
     // Add OpenFreeMap vector basemap (WebGL)
     const overlay = createOpenFreeMapOverlay();
@@ -1064,14 +1081,27 @@ async function loadLocationHistoryMap() {
 
     try {
         // Fetch location history data
-        const response = await fetch(`/api/node/${nodeId}/location-history?limit=100`);
-        const data = await response.json();
+        const response = await fetch(`/api/v1/nodes/${nodeId}/locations?limit=100`);
+        const body = await response.json();
+        // v1 envelope: {data:{node_id,hex_id,locations[]},meta}
+        const data = body && body.data ? body.data : body;
 
-        if (data.error) {
-            throw new Error(data.error);
+        if (body && body.error) {
+            throw new Error(body.error.message || 'Failed to load locations');
         }
 
-        if (!data.location_history || data.location_history.length === 0) {
+        // v1 returns `locations` with ISO timestamps; the age maths and
+        // formatTimestamp below expect epoch seconds.
+        const locationHistory = (data.locations || data.location_history || []).map((loc) => {
+            let epoch = loc.timestamp;
+            if (typeof epoch === 'string') {
+                const ms = Date.parse(epoch);
+                epoch = Number.isNaN(ms) ? epoch : ms / 1000;
+            }
+            return { ...loc, timestamp: epoch };
+        });
+
+        if (!locationHistory || locationHistory.length === 0) {
             // No location data available, hide the card
             return;
         }
@@ -1083,11 +1113,12 @@ async function loadLocationHistoryMap() {
         mapContainer.replaceChildren();
 
         // Initialize map centered on the most recent location
-        const mostRecentLocation = data.location_history[0];
+        const mostRecentLocation = locationHistory[0];
         const map = L.map('location-history-map', {...window.openFreeMapLeafletMapOptions}).setView([
             mostRecentLocation.latitude,
             mostRecentLocation.longitude
         ], 13);
+        setMapCanvasLabel('location-history-map', 'Location history map');
 
         // Add OpenFreeMap vector basemap (WebGL)
         const overlay = createOpenFreeMapOverlay();
@@ -1095,13 +1126,13 @@ async function loadLocationHistoryMap() {
 
         // Calculate age-based colors and add markers
         const now = Date.now() / 1000; // Current time in seconds
-        const oldestTime = Math.min(...data.location_history.map(loc => loc.timestamp));
-        const newestTime = Math.max(...data.location_history.map(loc => loc.timestamp));
+        const oldestTime = Math.min(...locationHistory.map(loc => loc.timestamp));
+        const newestTime = Math.max(...locationHistory.map(loc => loc.timestamp));
         const timeRange = newestTime - oldestTime;
 
         const pathCoords = [];
 
-        data.location_history.forEach((location, index) => {
+        locationHistory.forEach((location, index) => {
             // Calculate age-based color (green for recent, red for old)
             const age = (now - location.timestamp) / 3600; // Age in hours
             let markerColor;
@@ -1139,7 +1170,7 @@ async function loadLocationHistoryMap() {
 
             marker.bindPopup(
                 buildLocationHistoryPopup(
-                    data.location_history.length - index,
+                    locationHistory.length - index,
                     formattedTime,
                     location
                 )
@@ -1161,15 +1192,15 @@ async function loadLocationHistoryMap() {
 
         // Fit map to show all markers (skip zero-area bounds: a stationary node makes
         // fitBounds compute an infinite zoom, which crashes with "Invalid LatLng (NaN, NaN)")
-        if (data.location_history.length > 1) {
-            const bounds = L.latLngBounds(data.location_history.map(loc => [loc.latitude, loc.longitude]));
+        if (locationHistory.length > 1) {
+            const bounds = L.latLngBounds(locationHistory.map(loc => [loc.latitude, loc.longitude]));
             if (bounds.isValid() && !bounds.getNorthEast().equals(bounds.getSouthWest())) {
                 map.fitBounds(bounds, { padding: [20, 20] });
             }
         }
 
         // Update location count
-        locationCount.textContent = `${data.location_history.length} location points found`;
+        locationCount.textContent = `${locationHistory.length} location points found`;
 
     } catch (error) {
         console.error('Error loading location history:', error);

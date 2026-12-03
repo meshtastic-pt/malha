@@ -1,0 +1,86 @@
+/* Malha brand overrides, loaded after the upstream design system. */
+:root, [data-bs-theme=light] {
+  --malla-bg: #fafbfc;
+  --malla-bg-accent: #e9ecef;
+  --malla-surface: #fafbfc;
+  --malla-surface-2: #f8f9fa;
+  --malla-surface-raised: #ffffff;
+  --malla-border: #dee2e6;
+  --malla-text: #212529;
+  --malla-text-muted: #6c757d;
+  --bs-body-bg-rgb: 250, 251, 252;
+  --bs-body-color-rgb: 33, 37, 41;
+  --bs-secondary-bg: #e9ecef;
+  --bs-tertiary-bg: #f8f9fa;
+  --bs-tertiary-bg-rgb: 248, 249, 250;
+}
+:root, [data-bs-theme=light], [data-bs-theme=dark] {
+  --bs-sensor: #e83e8c;
+  --malla-primary: #3ec57e;
+  --malla-primary-strong: #25764b;
+  --malla-primary-soft: rgba(62, 197, 126, 0.12);
+  --malla-focus: #3ec57e;
+  --malla-focus-ring: 0 0 0 3px rgba(62, 197, 126, 0.3);
+  --bs-primary-rgb: 62, 197, 126;
+  --bs-link-color: #25764b;
+  --bs-link-color-rgb: 37, 118, 75;
+  --bs-link-hover-color: #319d64;
+  --bs-link-hover-color-rgb: 49, 157, 100;
+  --bs-primary-bg-subtle: #d9f3e5;
+  --bs-primary-border-subtle: #b1e7cb;
+}
+[data-bs-theme=dark] {
+  --malla-bg: #212529;
+  --malla-bg-accent: #343a40;
+  --malla-surface: #2b3035;
+  --malla-surface-2: #2b3035;
+  --malla-surface-raised: #343a40;
+  --malla-border: #495057;
+  --malla-text: #dee2e6;
+  --malla-text-muted: #adb5bd;
+  --bs-body-bg-rgb: 33, 37, 41;
+  --bs-body-color-rgb: 222, 226, 230;
+  --bs-secondary-bg: #343a40;
+  --bs-tertiary-bg: #2b3035;
+  --bs-tertiary-bg-rgb: 43, 48, 53;
+  --bs-sensor: #f8a2c2;
+  --malla-primary-strong: #3ec57e;
+  --bs-link-color: #3ec57e;
+  --bs-link-color-rgb: 62, 197, 126;
+  --bs-primary-bg-subtle: #12291c;
+  --bs-primary-border-subtle: #25764b;
+}
+.btn-primary {
+  --bs-btn-color: #fff;
+  --bs-btn-bg: #25764b;
+  --bs-btn-border-color: #25764b;
+  --bs-btn-hover-bg: #319d64;
+  --bs-btn-hover-border-color: #319d64;
+  --bs-btn-active-bg: #25764b;
+  --bs-btn-active-border-color: #25764b;
+  --bs-btn-disabled-bg: #b1e7cb;
+  --bs-btn-disabled-border-color: #b1e7cb;
+}
+.app-navbar { background: #3ec57e; }
+.app-navbar .navbar-text, .app-navbar .nav-link, .app-navbar .nav-control {
+  color: #102b1c;
+}
+.app-navbar .nav-link:hover, .app-navbar .nav-link.active {
+  color: #102b1c;
+  background: rgba(255, 255, 255, 0.22);
+}
+.app-navbar .navbar-toggler { color: #102b1c; border-color: #25764b; }
+.malha-home .analytics-card-header { flex-wrap: wrap; gap: 0.75rem; }
+
+[data-bs-theme=dark] .app-navbar .navbar-text,
+[data-bs-theme=dark] .app-navbar .nav-link,
+[data-bs-theme=dark] .app-navbar .nav-link:hover,
+[data-bs-theme=dark] .app-navbar .nav-link.active,
+[data-bs-theme=dark] .app-navbar .nav-control {
+  color: #102b1c;
+}
+.app-navbar .nav-control {
+  background: #25764b;
+  color: #fff;
+}
+[data-bs-theme=dark] .app-navbar .nav-control { color: #fff; }

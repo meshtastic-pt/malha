@@ -1,10 +1,11 @@
 {% extends "base.html" %}
-{% from "components/sidebar_macros.html" import sidebar_container, selected_details_section, search_section,
-controls_section, stats_section, legend_section, sidebar_styles %}
+{% from "components/sidebar_macros.html" import sidebar_container, selected_details_section, search_section, controls_section, stats_section, legend_section, sidebar_styles %}
+{% from "macros.html" import node_picker %}
 
 {% block title %}Node Map - Malla{% endblock %}
 
 {% block extra_css %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/node-picker.css') }}">
 <!-- Leaflet CSS -->
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
 <!-- Leaflet MarkerCluster CSS -->
@@ -22,7 +23,7 @@ controls_section, stats_section, legend_section, sidebar_styles %}
     <div class="map-main">
         <div id="mapLoading" class="loading-overlay">
             <div class="spinner-border text-primary" role="status">
-                <span class="visually-hidden">Loading...</span>
+                <span class="visually-hidden">A carregar...</span>
             </div>
             <p class="mt-2 text-muted">Loading node locations...</p>
         </div>
@@ -35,406 +36,358 @@ controls_section, stats_section, legend_section, sidebar_styles %}
 
     <!-- Sidebar -->
     {% call sidebar_container("sidebar", "Mapa da Rede", "bi bi-map", "toggleSidebar") %}
-    {{ selected_details_section("clearSelection") }}
+        {{ selected_details_section("clearSelection") }}
 
-    <!-- Node Search and List Combined -->
-    <div class="sidebar-section">
-        <h6><i class="bi bi-search"></i> Pesquisar & Filtrar Nodes</h6>
-        <div class="input-group input-group-sm mb-2">
-            <input type="text" class="form-control" id="nodeSearch" placeholder="Pesquisar por nome ou ID do Node...">
-            <button class="btn btn-outline-secondary" type="button" id="clearSearch">
-                <i class="bi bi-x"></i>
-            </button>
-        </div>
-
-        <!-- Combined search results and node list -->
-        <div id="nodeListContainer" class="node-list-container">
-            <div class="d-flex justify-content-between align-items-center mb-2">
-                <small class="text-muted">Nodes (<span id="nodeCount">0</span>)</small>
-                <small class="text-muted" id="searchResultsCount" style="display: none;">
-                    <span id="searchCount">0</span> resultados
-                </small>
+        <!-- Node Search and List Combined -->
+        <div class="sidebar-section">
+            <h3 class="h6"><i class="bi bi-search"></i> Pesquisar & Filtrar Nodes</h3>
+            <div class="input-group input-group-sm mb-2">
+                {{ node_picker("nodeSearch", label="Focar node", placeholder="Pesquisar nome ou !id", additional_classes="mb-2") }}
+                <button class="btn btn-outline-secondary" type="button" id="clearSearch"
+                        aria-label="Limpar pesquisa de nodes" title="Limpar pesquisa de nodes">
+                    <i class="bi bi-x" aria-hidden="true"></i>
+                </button>
             </div>
-            <div id="nodeList" class="node-list">
-                <div class="text-center text-muted py-4">
-                    <div class="spinner-border spinner-border-sm" role="status">
-                        <span class="visually-hidden">A carregar...</span>
+
+            <!-- Combined search results and node list -->
+            <div id="nodeListContainer" class="node-list-container">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <small class="text-muted">Nodes (<span id="nodeCount">0</span>)</small>
+                    <small class="text-muted" id="searchResultsCount" style="display: none;">
+                        <span id="searchCount">0</span> resultados
+                    </small>
+                </div>
+                <div id="nodeList" class="node-list" tabindex="0" aria-label="Lista de nodes">
+                    <div class="text-center text-muted py-4">
+                        <div class="spinner-border spinner-border-sm" role="status">
+                            <span class="visually-hidden">A carregar...</span>
+                        </div>
+                        <p class="mt-2 small">A carregar nodes...</p>
                     </div>
-                    <p class="mt-2 small">A carregar nodes...</p>
                 </div>
             </div>
         </div>
-    </div>
 
-    {% set map_controls = [
-        {"class": "btn-outline-secondary", "onclick": "fitMapToNodes()", "icon": "bi bi-arrows-move", "text": "Ajustar todos os Nodes"},
-        {"class": "btn-outline-primary", "onclick": "refreshMap()", "icon": "bi bi-arrow-clockwise", "text": "Atualizar"}
-    ] %}
-    {{ controls_section(map_controls) }}
+        {% set map_controls = [
+            {"class": "btn-outline-secondary", "onclick": "fitMapToNodes()", "icon": "bi bi-arrows-move", "text": "Ajustar todos os Nodes"},
+            {"class": "btn-outline-primary", "onclick": "refreshMap()", "icon": "bi bi-arrow-clockwise", "text": "Atualizar"}
+        ] %}
+        {{ controls_section(map_controls) }}
 
-    <!-- Filters -->
-    <div class="sidebar-section">
-        <h6><i class="bi bi-funnel"></i> Filtros</h6>
-        <form id="locationFilterForm">
-            <div class="mb-3">
-                <label for="maxAge" class="form-label">Max Age</label>
-                <select class="form-select form-select-sm" id="maxAge" name="maxAge">
-                    <option value="">Sem limites</option>
-                    <option value="1">1 Hora</option>
-                    <option value="6">6 Horas</option>
-                    <option value="24" selected>24 Horas</option>
-                    <option value="72">3 Dias</option>
-                    <option value="168">1 Semana</option>
-                </select>
-            </div>
-            <div class="mb-3">
-                <label for="roleFilter" class="form-label">Role do Node</label>
-                <select class="form-select form-select-sm" id="roleFilter" name="roleFilter">
-                    <option value="">Todas as Roles</option>
-                    <option value="CLIENT">Client</option>
-                    <option value="ROUTER">Router</option>
-                    <option value="ROUTER_LATE">Router Late</option>
-                    <option value="REPEATER">Repeater</option>
-                    <option value="CLIENT_MUTE">Client Mute</option>
-                    <option value="CLIENT_BASE">Client Base</option>
-                    <option value="ROUTER_CLIENT">Router Client</option>
-                    <option value="SENSOR">Sensor</option>
-                    <option value="UNKNOWN">Unknown/Other</option>
-                </select>
-            </div>
-            <div class="mb-3">
-                <label for="channelFilter" class="form-label">Canal Primário</label>
-                <select class="form-select form-select-sm" id="channelFilter" name="channelFilter">
-                    <option value="">Todos os Canais</option>
-                    <!-- Options loaded dynamically -->
-                </select>
-            </div>
-            <div class="mb-3">
-                <label for="startDateTime" class="form-label">Data e Hora de Início</label>
-                <input type="datetime-local" class="form-control form-control-sm" id="startDateTime"
-                    name="startDateTime">
-            </div>
-            <div class="mb-3">
-                <label for="endDateTime" class="form-label">Data e Hora de Fim</label>
-                <input type="datetime-local" class="form-control form-control-sm" id="endDateTime" name="endDateTime">
-            </div>
-            <div class="d-flex justify-content-end mb-2">
-                <button type="button" class="btn btn-sm btn-outline-secondary" id="clearDateRange">
-                    <i class="bi bi-x-circle"></i> Limpar Datas
+        <!-- Filters -->
+        <div class="sidebar-section">
+            <h3 class="h6"><i class="bi bi-funnel"></i> Filtros</h3>
+            <form id="locationFilterForm">
+                <div class="mb-3">
+                    <span class="form-label d-block text-muted small">Time Window</span>
+                    <div id="mapWindowChip" class="fw-semibold small" data-window-key=""
+                         title="Set globally from the range selector in the navbar"><span class="text-muted">…</span></div>
+                </div>
+                <div class="mb-3">
+                    <label for="roleFilter" class="form-label">Role do Node</label>
+                    <select class="form-select form-select-sm" id="roleFilter" name="roleFilter">
+                        <option value="">Todas as Roles</option>
+                        <option value="CLIENT">Client</option>
+                        <option value="ROUTER">Router</option>
+                        <option value="ROUTER_LATE">Router Late</option>
+                        <option value="REPEATER">Repeater</option>
+                        <option value="CLIENT_MUTE">Client Mute</option>
+                        <option value="CLIENT_BASE">Client Base</option>
+                        <option value="ROUTER_CLIENT">Router Client</option>
+                        <option value="SENSOR">Sensor</option>
+                        <option value="UNKNOWN">Unknown/Other</option>
+                    </select>
+                </div>
+                <div class="mb-3">
+                    <label for="channelFilter" class="form-label">Canal Primário</label>
+                    <select class="form-select form-select-sm" id="channelFilter" name="channelFilter">
+                        <option value="">Todos os Canais</option>
+                        <!-- Options loaded dynamically -->
+                    </select>
+                </div>
+                <div class="mb-3">
+                    <label for="minContacts" class="form-label">Min Contactos</label>
+                    <input type="number" class="form-control form-control-sm" id="minContacts" name="minContacts" value="1" min="1">
+                </div>
+                <button type="submit" class="btn btn-primary btn-sm w-100">
+                    <i class="bi bi-funnel"></i> Aplicar Filtros
                 </button>
+            </form>
+        </div>
+
+        <!-- Map Stats -->
+        <div class="sidebar-section">
+            <h3 class="h6"><i class="bi bi-bar-chart"></i> Estatísticas</h3>
+            <div id="mapStats" class="stats-content">
+                <div><strong>Nodes:</strong> <span id="statsNodes">0</span></div>
+                <div><strong>Com Localização:</strong> <span id="statsWithLocation">0</span></div>
+                <div><strong>RF Links:</strong> <span id="statsLinks">0</span></div>
+                <div><strong>Última Atualização:</strong> <span id="statsLastUpdate">--</span></div>
             </div>
-            <div class="mb-3">
-                <label for="minContacts" class="form-label">Min Contactos</label>
-                <input type="number" class="form-control form-control-sm" id="minContacts" name="minContacts" value="1"
-                    min="1">
+        </div>
+
+        <!-- Link visibility checkboxes -->
+        <div class="sidebar-section">
+            <h3 class="h6"><i class="bi bi-diagram-3"></i> Link Types</h3>
+            <div class="form-check">
+                <input class="form-check-input" type="checkbox" id="tracerouteLinksCheckbox" checked>
+                <label class="form-check-label" for="tracerouteLinksCheckbox">Traceroute Links</label>
             </div>
-            <button type="submit" class="btn btn-primary btn-sm w-100">
-                <i class="bi bi-funnel"></i> Aplicar Filtros
-            </button>
-        </form>
-    </div>
-
-    <!-- Map Stats -->
-    <div class="sidebar-section">
-        <h6><i class="bi bi-bar-chart"></i> Estatísticas</h6>
-        <div id="mapStats" class="stats-content">
-            <div><strong>Nodes:</strong> <span id="statsNodes">0</span></div>
-            <div><strong>Com Localização:</strong> <span id="statsWithLocation">0</span></div>
-            <div><strong>RF Links:</strong> <span id="statsLinks">0</span></div>
-            <div><strong>Última Atualização:</strong> <span id="statsLastUpdate">--</span></div>
+            <div class="form-check mt-1">
+                <input class="form-check-input" type="checkbox" id="packetLinksCheckbox">
+                <label class="form-check-label" for="packetLinksCheckbox">Packet Links</label>
+            </div>
         </div>
-    </div>
 
-    <!-- Link visibility checkboxes -->
-    <div class="sidebar-section">
-        <h6><i class="bi bi-diagram-3"></i> Link Types</h6>
-        <div class="form-check">
-            <input class="form-check-input" type="checkbox" id="tracerouteLinksCheckbox" checked>
-            <label class="form-check-label" for="tracerouteLinksCheckbox">Traceroute Links</label>
+        <!-- Hop depth selector (shown only when a node is selected) -->
+        <div class="sidebar-section" id="hopDepthSection" style="display: none;">
+            <h3 class="h6"><i class="bi bi-stack"></i> Profundidade de Hops</h3>
+            <div class="small text-muted mb-2">Escolha quantos saltos de RF do Node selecionado permanecem visíveis.</div>
+            <select class="form-select form-select-sm" id="hopDepthSelect">
+                <option value="1" selected>1 hop</option>
+                <option value="2">2 hops</option>
+                <option value="3">3 hops</option>
+                <option value="4">4 hops</option>
+                <option value="5">5 hops</option>
+                <option value="999">Todos</option>
+            </select>
         </div>
-        <div class="form-check mt-1">
-            <input class="form-check-input" type="checkbox" id="packetLinksCheckbox">
-            <label class="form-check-label" for="packetLinksCheckbox">Packet Links</label>
-        </div>
-    </div>
 
-    <!-- Hop depth selector (shown only when a node is selected) -->
-    <div class="sidebar-section" id="hopDepthSection" style="display: none;">
-        <h6><i class="bi bi-stack"></i> Profundidade de Hops</h6>
-        <div class="small text-muted mb-2">Escolha quantos saltos de RF do Node selecionado permanecem visíveis.</div>
-        <select class="form-select form-select-sm" id="hopDepthSelect">
-            <option value="1" selected>1 hop</option>
-            <option value="2">2 hops</option>
-            <option value="3">3 hops</option>
-            <option value="4">4 hops</option>
-            <option value="5">5 hops</option>
-            <option value="999">Todos</option>
-        </select>
-    </div>
-
-    {% set map_legend_items = [
-    {"type": "span", "class": "role-color-indicator", "style": "background-color: #007bff;", "content": "", "text":
-    "Client"},
-    {"type": "span", "class": "role-color-indicator", "style": "background-color: #28a745;", "content": "", "text":
-    "Router"},
-    {"type": "span", "class": "role-color-indicator", "style": "background-color: #28a745;", "content": "", "text":
-    "Router Late"},
-    {"type": "span", "class": "role-color-indicator", "style": "background-color: #ffc107;", "content": "", "text":
-    "Repeater"},
-    {"type": "span", "class": "role-color-indicator", "style": "background-color: #6c757d;", "content": "", "text":
-    "Client Mute"},
-    {"type": "span", "class": "role-color-indicator", "style": "background-color: #17a2b8;", "content": "", "text":
-    "Router Client"},
-    {"type": "span", "class": "role-color-indicator", "style": "background-color: #e83e8c;", "content": "", "text":
-    "Sensor"},
-    {"type": "span", "class": "role-color-indicator", "style": "background-color: #dc3545;", "content": "", "text":
-    "Unknown Role"},
-    {"type": "span", "class": "signal-indicator bg-success", "content": "", "text": "Excellent coverage"},
-    {"type": "span", "class": "signal-indicator bg-warning", "content": "", "text": "Good coverage"},
-    {"type": "span", "class": "signal-indicator bg-danger", "content": "", "text": "Limited coverage"},
-    {"type": "span", "class": "legend-line", "style": "border-top: 4px solid #0d6efd;", "content": "", "text":
-    "Traceroute link"},
-    {"type": "span", "class": "legend-line", "style": "border-top: 4px dashed #0d6efd;", "content": "", "text": "Packet
-    link"}
-    ] %}
-    {% call legend_section(map_legend_items) %}
-    <div class="legend-item mt-2">
-        <small class="text-muted">As cores dos nodes indicam os tipos de role<br>
-            Clique nos Nodes para obter detalhes<br>
-            Os links RF mostram as ligações de rádio<br>
-            Os clusters agrupam os Nodes próximos</small>
-    </div>
-    {% endcall %}
+        {% set map_legend_items = [
+            {"type": "span", "class": "role-color-indicator", "style": "background-color: #007bff;", "content": "", "text": "Client"},
+            {"type": "span", "class": "role-color-indicator", "style": "background-color: #28a745;", "content": "", "text": "Router"},
+            {"type": "span", "class": "role-color-indicator", "style": "background-color: #28a745;", "content": "", "text": "Router Late"},
+            {"type": "span", "class": "role-color-indicator", "style": "background-color: #ffc107;", "content": "", "text": "Repeater"},
+            {"type": "span", "class": "role-color-indicator", "style": "background-color: #6c757d;", "content": "", "text": "Client Mute"},
+            {"type": "span", "class": "role-color-indicator", "style": "background-color: #17a2b8;", "content": "", "text": "Router Client"},
+            {"type": "span", "class": "role-color-indicator", "style": "background-color: #e83e8c;", "content": "", "text": "Sensor"},
+            {"type": "span", "class": "role-color-indicator", "style": "background-color: #dc3545;", "content": "", "text": "Unknown Role"},
+            {"type": "span", "class": "signal-indicator bg-success", "content": "", "text": "Excellent coverage"},
+            {"type": "span", "class": "signal-indicator bg-warning", "content": "", "text": "Good coverage"},
+            {"type": "span", "class": "signal-indicator bg-danger", "content": "", "text": "Limited coverage"},
+            {"type": "span", "class": "legend-line", "style": "border-top: 4px solid #0d6efd;", "content": "", "text": "Traceroute link"},
+            {"type": "span", "class": "legend-line", "style": "border-top: 4px dashed #0d6efd;", "content": "", "text": "Packet link"}
+        ] %}
+        {% call legend_section(map_legend_items) %}
+            <div class="legend-item mt-2">
+                <small class="text-muted">As cores dos nodes indicam os tipos de role<br>
+                Clique nos nodes para obter detalhes<br>
+                As ligações RF mostram as ligações de rádio<br>
+                Os clusters agrupam os nodes próximos</small>
+            </div>
+        {% endcall %}
     {% endcall %}
 </div>
 
 <!-- Hide the footer for this page -->
 <style>
-    .footer {
-        display: none !important;
-    }
+.footer {
+    display: none !important;
+}
 
+.map-container {
+    position: fixed;
+    top: var(--malla-nav-h, 56px);
+    left: 0;
+    right: 0;
+    bottom: 0;
+    display: flex;
+    background: var(--bs-body-bg);
+    z-index: 1;
+}
+
+.map-main {
+    flex: 1;
+    position: relative;
+    overflow: hidden;
+    order: 1;
+}
+
+.network-map {
+    width: 100%;
+    height: 100%;
+}
+
+.loading-overlay, .error-overlay {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    background: rgba(var(--bs-body-bg-rgb), 0.9);
+    z-index: 100;
+    color: var(--bs-body-color);
+}
+
+.error-overlay {
+    color: var(--bs-danger);
+}
+
+.node-list-container {
+    max-height: 400px;
+    overflow-y: auto;
+}
+
+.node-list {
+    max-height: 300px;
+    overflow-y: auto;
+}
+
+.node-list-item {
+    border: 1px solid var(--bs-border-color);
+    border-radius: 0.375rem;
+    padding: 0.5rem;
+    margin-bottom: 0.25rem;
+    cursor: pointer;
+    transition: background-color 0.2s;
+    font-size: 0.875rem;
+    color: var(--bs-body-color);
+}
+
+.node-list-item:hover {
+    background-color: var(--bs-tertiary-bg);
+}
+
+.node-list-item.selected {
+    background-color: rgba(var(--bs-primary-rgb), 0.2);
+    border-color: var(--bs-primary);
+}
+
+.signal-indicator {
+    display: inline-block;
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+}
+
+.role-color-indicator {
+    display: inline-block;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    border: 1px solid white;
+    box-shadow: 0 1px 2px rgba(0,0,0,0.2);
+}
+
+.age-indicator {
+    font-size: 0.75rem;
+    padding: 0.1rem 0.3rem;
+    border-radius: 0.25rem;
+    display: inline-block;
+}
+
+.age-fresh { background-color: #d1e7dd; color: #0f5132; }
+.age-recent { background-color: #fff3cd; color: #664d03; }
+.age-old { background-color: #f8d7da; color: #721c24; }
+
+.traceroute-link-info {
+    font-size: 0.9rem;
+    min-width: 250px;
+}
+
+.traceroute-link-info .fw-bold {
+    color: #0d6efd;
+    border-bottom: 1px solid #dee2e6;
+    padding-bottom: 0.25rem;
+    margin-bottom: 0.5rem;
+}
+
+/* Custom marker cluster styles */
+.marker-cluster-small {
+    background-color: rgba(181, 226, 140, 0.6);
+}
+.marker-cluster-small div {
+    background-color: rgba(110, 204, 57, 0.6);
+}
+
+.marker-cluster-medium {
+    background-color: rgba(241, 211, 87, 0.6);
+}
+.marker-cluster-medium div {
+    background-color: rgba(240, 194, 12, 0.6);
+}
+
+.marker-cluster-large {
+    background-color: rgba(253, 156, 115, 0.6);
+}
+.marker-cluster-large div {
+    background-color: rgba(241, 128, 23, 0.6);
+}
+
+/* Custom node marker styles */
+.custom-node-marker {
+    background: transparent !important;
+    border: none !important;
+}
+
+.node-marker-container {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    border: 2px solid white;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.3);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    font-size: 8px;
+    font-weight: bold;
+    color: white;
+    text-shadow: 0 1px 2px rgba(0,0,0,0.5);
+    cursor: pointer;
+    transition: transform 0.2s ease;
+}
+
+.node-marker-container:hover {
+    transform: scale(1.1);
+}
+
+.node-marker-label {
+    font-size: 10px;
+    line-height: 1;
+    max-width: 36px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    text-align: center;
+}
+
+/* Additional mobile adjustments specific to map */
+@media (max-width: 768px) {
     .map-container {
-        position: fixed;
-        top: 56px;
-        /* Height of navbar */
-        left: 0;
-        right: 0;
-        bottom: 0;
-        display: flex;
-        background: var(--bs-body-bg);
-        z-index: 1;
+        flex-direction: column;
+        top: var(--malla-nav-h, 56px);
     }
 
     .map-main {
-        flex: 1;
-        position: relative;
-        overflow: hidden;
         order: 1;
+        flex: 1;
     }
 
-    .network-map {
-        width: 100%;
-        height: 100%;
-    }
-
-    .loading-overlay,
-    .error-overlay {
-        position: absolute;
-        top: 0;
-        left: 0;
-        right: 0;
-        bottom: 0;
-        display: flex;
-        flex-direction: column;
-        justify-content: center;
-        align-items: center;
-        background: rgba(var(--bs-body-bg-rgb), 0.9);
-        z-index: 100;
-        color: var(--bs-body-color);
-    }
-
-    .error-overlay {
-        color: var(--bs-danger);
-    }
-
+    /* Keep nested scroll only for node list and reduce its height for better usability */
     .node-list-container {
-        max-height: 400px;
+        max-height: 40vh; /* Smaller scrollable area */
         overflow-y: auto;
     }
 
     .node-list {
-        max-height: 300px;
+        max-height: 30vh; /* Nested list scroll area */
         overflow-y: auto;
     }
+}
 
-    .node-list-item {
-        border: 1px solid var(--bs-border-color);
-        border-radius: 0.375rem;
-        padding: 0.5rem;
-        margin-bottom: 0.25rem;
-        cursor: pointer;
-        transition: background-color 0.2s;
-        font-size: 0.875rem;
-        color: var(--bs-body-color);
-    }
-
-    .node-list-item:hover {
-        background-color: var(--bs-tertiary-bg);
-    }
-
-    .node-list-item.selected {
-        background-color: rgba(var(--bs-primary-rgb), 0.2);
-        border-color: var(--bs-primary);
-    }
-
-    .signal-indicator {
-        display: inline-block;
-        width: 12px;
-        height: 12px;
-        border-radius: 50%;
-    }
-
-    .role-color-indicator {
-        display: inline-block;
-        width: 20px;
-        height: 20px;
-        border-radius: 50%;
-        border: 1px solid white;
-        box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
-    }
-
-    .age-indicator {
-        font-size: 0.75rem;
-        padding: 0.1rem 0.3rem;
-        border-radius: 0.25rem;
-        display: inline-block;
-    }
-
-    .age-fresh {
-        background-color: #d1e7dd;
-        color: #0f5132;
-    }
-
-    .age-recent {
-        background-color: #fff3cd;
-        color: #664d03;
-    }
-
-    .age-old {
-        background-color: #f8d7da;
-        color: #721c24;
-    }
-
-    .traceroute-link-info {
-        font-size: 0.9rem;
-        min-width: 250px;
-    }
-
-    .traceroute-link-info .fw-bold {
-        color: #0d6efd;
-        border-bottom: 1px solid #dee2e6;
-        padding-bottom: 0.25rem;
-        margin-bottom: 0.5rem;
-    }
-
-    /* Custom marker cluster styles */
-    .marker-cluster-small {
-        background-color: rgba(181, 226, 140, 0.6);
-    }
-
-    .marker-cluster-small div {
-        background-color: rgba(110, 204, 57, 0.6);
-    }
-
-    .marker-cluster-medium {
-        background-color: rgba(241, 211, 87, 0.6);
-    }
-
-    .marker-cluster-medium div {
-        background-color: rgba(240, 194, 12, 0.6);
-    }
-
-    .marker-cluster-large {
-        background-color: rgba(253, 156, 115, 0.6);
-    }
-
-    .marker-cluster-large div {
-        background-color: rgba(241, 128, 23, 0.6);
-    }
-
-    /* Custom node marker styles */
-    .custom-node-marker {
-        background: transparent !important;
-        border: none !important;
-    }
-
-    .node-marker-container {
-        width: 40px;
-        height: 40px;
-        border-radius: 50%;
-        border: 2px solid white;
-        box-shadow: 0 2px 4px rgba(0, 0, 0, 0.3);
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        justify-content: center;
-        font-size: 8px;
-        font-weight: bold;
-        color: white;
-        text-shadow: 0 1px 2px rgba(0, 0, 0, 0.5);
-        cursor: pointer;
-        transition: transform 0.2s ease;
-    }
-
-    .node-marker-container:hover {
-        transform: scale(1.1);
-    }
-
-    .node-marker-label {
-        font-size: 10px;
-        line-height: 1;
-        max-width: 36px;
-        overflow: hidden;
-        text-overflow: ellipsis;
-        white-space: nowrap;
-        text-align: center;
-    }
-
-    /* Additional mobile adjustments specific to map */
-    @media (max-width: 768px) {
-        .map-container {
-            flex-direction: column;
-            top: 56px;
-        }
-
-        .map-main {
-            order: 1;
-            flex: 1;
-        }
-
-        /* Keep nested scroll only for node list and reduce its height for better usability */
-        .node-list-container {
-            max-height: 40vh;
-            /* Smaller scrollable area */
-            overflow-y: auto;
-        }
-
-        .node-list {
-            max-height: 30vh;
-            /* Nested list scroll area */
-            overflow-y: auto;
-        }
-    }
-
-    /* Legend line style */
-    .legend-line {
-        display: inline-block;
-        width: 22px;
-        height: 0;
-        margin-right: 4px;
-        vertical-align: middle;
-    }
+/* Legend line style */
+.legend-line {
+    display: inline-block;
+    width: 22px;
+    height: 0;
+    margin-right: 4px;
+    vertical-align: middle;
+}
 </style>
 
 {{ sidebar_styles() }}
@@ -442,6 +395,7 @@ controls_section, stats_section, legend_section, sidebar_styles %}
 {% endblock %}
 
 {% block extra_js %}
+<script src="{{ url_for('static', filename='js/node-picker.js') }}"></script>
 <!-- Leaflet JS -->
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <!-- Leaflet MarkerCluster JS -->
@@ -450,44 +404,58 @@ controls_section, stats_section, legend_section, sidebar_styles %}
 <script src="{{ url_for('static', filename='js/openfreemap.js') }}?v={{ ASSET_VERSION }}"></script>
 
 <script>
-    let map;
-    let nodeMarkers = [];
-    let markerClusterGroup;
-    let tracerouteLinks = [];
-    let packetLinks = [];
-    let nodeData = [];
-    let tracerouteLinkData = [];
-    let packetLinkData = [];
-    let allNodeData = [];
-    let allTracerouteLinks = [];
-    let allPacketLinks = [];
-    let allLinkData = [];
-    let selectedNodeId = null;
-    let showTracerouteLinks = true;
-    let showPacketLinks = false;
-    let precisionCircle = null;
-    let searchResults = [];
-    let allNodes = [];
-    let linkData = [];
-    let firstDisplay = true; // prevent recenter after initial load
-    let currentHopDepth = 1; // max hop depth to display around selected node
-    let currentOverlay = null;
+let map;
+let nodeMarkers = [];
+let markerClusterGroup;
+let tracerouteLinks = [];
+let packetLinks = [];
+let nodeData = [];
+let tracerouteLinkData = [];
+let packetLinkData = [];
+let allNodeData = [];
+let allTracerouteLinks = [];
+let allPacketLinks = [];
+let allLinkData = [];
+let selectedNodeId = null;
+let showTracerouteLinks = true;
+let showPacketLinks = false;
+let precisionCircle = null;
+let searchResults = [];
+let allNodes = [];
+let linkData = [];
+let firstDisplay = true; // prevent recenter after initial load
+let currentHopDepth = 1; // max hop depth to display around selected node
+let currentOverlay = null;
 
-    // Replace the vector basemap when the light/dark theme changes.
-    function updateMapTheme() {
-        if (!map) return;
-        if (currentOverlay) {
-            map.removeLayer(currentOverlay);
-            currentOverlay = null;
-        }
-        const overlay = createOpenFreeMapOverlay();
-        if (overlay) {
-            overlay.addTo(map);
-            currentOverlay = overlay;
-        }
-    }
+// Update map theme based on current theme setting
+function updateMapTheme() {
+    if (!map) return;
+    if (currentOverlay) { map.removeLayer(currentOverlay); currentOverlay = null; }
+    const overlay = createOpenFreeMapOverlay();
+    if (overlay) { overlay.addTo(map); currentOverlay = overlay; }
+}
 
 // Initialize the page
+// Pick black or white text for a given background (#rgb/#rrggbb) using
+// relative luminance, so dynamically coloured badges stay AA-readable.
+function readableTextOn(color) {
+    if (!color || typeof color !== 'string') return '#ffffff';
+    let hex = color.trim();
+    if (hex[0] === '#') hex = hex.slice(1);
+    if (hex.length === 3) hex = hex.split('').map((c) => c + c).join('');
+    if (hex.length !== 6) return '#ffffff';
+    const n = parseInt(hex, 16);
+    const channel = (v) => {
+        const s = v / 255;
+        return s <= 0.03928 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4);
+    };
+    const L = 0.2126 * channel((n >> 16) & 255)
+        + 0.7152 * channel((n >> 8) & 255)
+        + 0.0722 * channel(n & 255);
+    // Pick whichever of white/ink gives the higher contrast ratio.
+    return (1.05 / (L + 0.05)) >= ((L + 0.05) / 0.05) ? '#ffffff' : '#0b1119';
+}
+
 document.addEventListener('DOMContentLoaded', function() {
     // Check if sidebar should be collapsed by default (from URL parameter)
     // Pure frontend implementation - reads URL parameter directly
@@ -504,1216 +472,1329 @@ document.addEventListener('DOMContentLoaded', function() {
     // Wait for jQuery to be available
     function waitForJQuery() {
         if (typeof $ !== 'undefined') {
-            initializeInterface();
+            // initMap first: initializeInterface() dispatches change events for
+            // pre-filled filter fields, whose handlers call updateMapDisplay()
+            // (needs markerClusterGroup to exist).
             initMap();
+            initializeInterface();
 
-            window.addEventListener('themeChanged', updateMapTheme);
-
-            } else {
-                setTimeout(waitForJQuery, 50);
-            }
+            // Listen for theme changes
+            window.addEventListener('themeChanged', function(event) {
+                updateMapTheme();
+            });
+        } else {
+            setTimeout(waitForJQuery, 50);
         }
+    }
 
-        waitForJQuery();
-    });
+    waitForJQuery();
+});
 
-    function initializeInterface() {
-        // Handle sidebar toggle
-        $('#toggleSidebar').on('click', function () {
-            const sidebar = document.getElementById('sidebar');
-            const icon = this.querySelector('i');
-            const isMobile = window.innerWidth <= 768;
-
-            sidebar.classList.toggle('collapsed');
-
-            if (sidebar.classList.contains('collapsed')) {
-                if (isMobile) {
-                    icon.className = 'bi bi-chevron-up';
-                } else {
-                    icon.className = 'bi bi-chevron-left';
-                }
-            } else {
-                if (isMobile) {
-                    icon.className = 'bi bi-chevron-down';
-                } else {
-                    icon.className = 'bi bi-chevron-right';
-                }
-            }
-
-            // Trigger map resize after animation
-            setTimeout(() => {
-                if (map) {
-                    map.invalidateSize();
-                    fitMapToNodes();
-                }
-            }, 300);
-        });
-
-        // Handle window resize to update toggle button icon
-        $(window).on('resize', function () {
-            const sidebar = document.getElementById('sidebar');
-            const icon = document.querySelector('#toggleSidebar i');
-            const isMobile = window.innerWidth <= 768;
-
-            if (sidebar && icon) {
-                if (sidebar.classList.contains('collapsed')) {
-                    icon.className = isMobile ? 'bi bi-chevron-up' : 'bi bi-chevron-left';
-                } else {
-                    icon.className = isMobile ? 'bi bi-chevron-down' : 'bi bi-chevron-right';
-                }
-            }
-        });
-
-        // Set initial icon orientation on page load
+function initializeInterface() {
+    // Handle sidebar toggle
+    $('#toggleSidebar').on('click', function() {
         const sidebar = document.getElementById('sidebar');
-        const initialIcon = document.querySelector('#toggleSidebar i');
-        const isMobileInitial = window.innerWidth <= 768;
-        if (sidebar && initialIcon) {
-            if (sidebar.classList.contains('collapsed')) {
-                initialIcon.className = isMobileInitial ? 'bi bi-chevron-up' : 'bi bi-chevron-left';
+        const icon = this.querySelector('i');
+        const isMobile = window.innerWidth <= 768;
+
+        sidebar.classList.toggle('collapsed');
+
+        if (sidebar.classList.contains('collapsed')) {
+            if (isMobile) {
+                icon.className = 'bi bi-chevron-up';
             } else {
-                initialIcon.className = isMobileInitial ? 'bi bi-chevron-down' : 'bi bi-chevron-right';
-            }
-        }
-
-        // Handle clear selection button
-        $('#clearSelection').on('click', function () {
-            clearNodeSelection();
-        });
-
-        // Handle node search with unified list
-        $('#nodeSearch').on('input', function () {
-            const query = this.value.toLowerCase().trim();
-            if (query.length > 0) {
-                searchNodes(query);
-            } else {
-                showAllNodes();
-            }
-        });
-
-        $('#clearSearch').on('click', function () {
-            $('#nodeSearch').val('');
-            showAllNodes();
-            clearNodeSelection();
-        });
-
-        // Handle filter form submission
-        $('#locationFilterForm').on('submit', function (e) {
-            e.preventDefault();
-            applyClientSideFilters();
-        });
-
-        // Link type checkbox handlers
-        $('#tracerouteLinksCheckbox').on('change', function () {
-            const desiredState = this.checked;
-            if (desiredState !== showTracerouteLinks) {
-                toggleTracerouteLinks();
-            }
-        });
-
-        $('#packetLinksCheckbox').on('change', function () {
-            const desiredState = this.checked;
-            if (desiredState !== showPacketLinks) {
-                togglePacketLinks();
-            }
-        });
-
-        // Hop depth selector change handler
-        $('#hopDepthSelect').on('change', function () {
-            currentHopDepth = parseInt(this.value, 10);
-            if (selectedNodeId !== null) {
-                drawHopNetwork();
-            }
-        });
-
-        // Sync MaxAge select with date-time pickers
-        function toLocalInputValue(dateObj) {
-            const pad = (n) => n.toString().padStart(2, '0');
-            return `${dateObj.getFullYear()}-${pad(dateObj.getMonth() + 1)}-${pad(dateObj.getDate())}T${pad(dateObj.getHours())}:${pad(dateObj.getMinutes())}`;
-        }
-
-        $('#maxAge').on('change', function () {
-            const val = this.value;
-            if (!val) {
-                // No Limit selected – clear date inputs
-                $('#startDateTime').val('');
-                $('#endDateTime').val('');
-            } else {
-                const hours = parseInt(val, 10);
-                if (!isNaN(hours)) {
-                    const now = new Date();
-                    const start = new Date(now.getTime() - hours * 3600 * 1000);
-                    $('#startDateTime').val(toLocalInputValue(start));
-                    // Don't set end date - leave it empty to show all data up to present
-                    $('#endDateTime').val('');
-                }
-            }
-            applyClientSideFilters();
-        });
-
-        // Clear dates button
-        $('#clearDateRange').on('click', function () {
-            $('#startDateTime').val('');
-            $('#endDateTime').val('');
-            $('#maxAge').val('');
-            applyClientSideFilters();
-        });
-
-        // Move hop depth section just below the selected details container
-        $('#hopDepthSection').insertAfter($('#selectedDetails'));
-
-        // --------------------------------------------------------------
-        // Dynamic loading of primary channels for filter dropdown
-        // --------------------------------------------------------------
-        async function loadPrimaryChannels() {
-            try {
-                const response = await fetch('/api/meshtastic/channels');
-                const data = await response.json();
-                if (data.channels) {
-                    const select = document.getElementById('channelFilter');
-                    const allOption = select.querySelector('option[value=""]');
-                    select.innerHTML = '';
-                    select.appendChild(allOption);
-                    data.channels.forEach((ch) => {
-                        const option = document.createElement('option');
-                        option.value = ch;
-                        option.textContent = ch;
-                        select.appendChild(option);
-                    });
-                }
-            } catch (error) {
-                console.error('Error loading primary channels:', error);
-            }
-        }
-
-        // Load channels on interface init
-        loadPrimaryChannels();
-
-        // Trigger change events for all form fields to initialize them based on default values
-        const formFields = document.querySelectorAll('#locationFilterForm select, #locationFilterForm input');
-        formFields.forEach(field => {
-            if (field.value) {
-                // Manually trigger the change event handler
-                const event = new Event('change', { bubbles: true });
-                field.dispatchEvent(event);
-            }
-        });
-    }
-
-    // Initialize the map
-    function initMap() {
-        // Iniciar em Portugal continental; o enquadramento é ajustado quando os nodes carregam.
-        map = L.map('map', { ...window.openFreeMapLeafletMapOptions }).setView([39.5, -8.0], 6);
-
-        updateMapTheme();
-
-        // Initialize marker cluster group
-        markerClusterGroup = L.markerClusterGroup({
-            maxClusterRadius: 50, // Cluster markers within 50 pixels
-            spiderfyOnMaxZoom: true,
-            showCoverageOnHover: true,
-            zoomToBoundsOnClick: true,
-            iconCreateFunction: function (cluster) {
-                const childCount = cluster.getChildCount();
-                let className = 'marker-cluster-small';
-                if (childCount > 10) {
-                    className = 'marker-cluster-large';
-                } else if (childCount > 5) {
-                    className = 'marker-cluster-medium';
-                }
-
-                return new L.DivIcon({
-                    html: '<div><span>' + childCount + '</span></div>',
-                    className: 'marker-cluster ' + className,
-                    iconSize: new L.Point(40, 40)
-                });
-            }
-        });
-        map.addLayer(markerClusterGroup);
-
-        // Load node data
-        loadNodeLocations();
-    }
-
-    // Build filter parameters from form
-    function buildFilterParams() {
-        const form = document.getElementById('locationFilterForm');
-        const formData = new FormData(form);
-        const params = new URLSearchParams();
-
-        // Only send server-side filters (gateway, search, etc.)
-        // Age and role filtering is now done client-side
-
-        return params;
-    }
-
-    // Load node locations from API
-    async function loadNodeLocations() {
-        try {
-            showLoading();
-
-            const params = buildFilterParams();
-            const response = await fetch(`/api/locations?${params.toString()}`);
-            const data = await response.json();
-
-            if (data.error) {
-                showError(data.error);
-                return;
-            }
-
-            // Store all data for client-side filtering
-            allNodeData = data.locations || [];
-
-            // Combine traceroute and packet links but tag with type for filtering
-            const tracerouteLinksFetched = (data.traceroute_links || []).map(l => ({ ...l, link_type: 'traceroute' }));
-            const packetLinksFetched = (data.packet_links || []).map(l => ({ ...l, link_type: 'packet' }));
-
-            allLinkData = [...tracerouteLinksFetched, ...packetLinksFetched];
-
-            // Apply client-side filters
-            applyClientSideFilters();
-
-            hideLoading();
-
-        } catch (error) {
-            console.error('Error loading node locations:', error);
-            showError('Failed to load node locations');
-        }
-    }
-
-    // Apply client-side filters to the data
-    function applyClientSideFilters() {
-        const form = document.getElementById('locationFilterForm');
-        const formData = new FormData(form);
-
-        // Get filter values
-        const maxAge = formData.get('maxAge'); // still read to sync UI but no longer used for filtering
-        const roleFilter = formData.get('roleFilter');
-        const channelFilter = formData.get('channelFilter');
-        const startDateTime = formData.get('startDateTime');
-        const endDateTime = formData.get('endDateTime');
-        const minContacts = formData.get('minContacts');
-
-        // Start with all data
-        let filteredNodes = [...allNodeData];
-        let filteredLinks = [...allLinkData];
-
-        const currentTime = Date.now() / 1000;
-
-        // Apply role filter
-        if (roleFilter) {
-            if (roleFilter === 'UNKNOWN') {
-                // Filter for nodes with null, undefined, or unknown roles
-                filteredNodes = filteredNodes.filter(node =>
-                    !node.role || node.role === 'UNKNOWN' || node.role === 'Unknown'
-                );
-            } else {
-                filteredNodes = filteredNodes.filter(node => node.role === roleFilter);
-            }
-        }
-
-        // Apply channel filter
-        if (channelFilter) {
-            filteredNodes = filteredNodes.filter(node => node.primary_channel === channelFilter);
-        }
-
-        // Convert date inputs to timestamps for comparison
-        let startTimestamp = null;
-        let endTimestamp = null;
-        if (startDateTime) {
-            startTimestamp = new Date(startDateTime).getTime() / 1000;
-            filteredNodes = filteredNodes.filter(node => node.timestamp >= startTimestamp);
-        }
-
-        if (endDateTime) {
-            endTimestamp = new Date(endDateTime).getTime() / 1000;
-            filteredNodes = filteredNodes.filter(node => node.timestamp <= endTimestamp);
-        }
-
-        // Filter links by minimum number of direct contacts (total_hops_seen)
-        const minContactsNum = parseInt(minContacts || '1', 10);
-        if (!isNaN(minContactsNum) && minContactsNum > 1) {
-            filteredLinks = filteredLinks.filter(link => {
-                if (link.total_hops_seen !== undefined && link.total_hops_seen !== null) {
-                    return link.total_hops_seen >= minContactsNum;
-                }
-                // If metric not available, exclude link when threshold >1
-                return false;
-            });
-        }
-
-        // Filter links to only include those between visible nodes
-        const visibleNodeIds = new Set(filteredNodes.map(node => node.node_id));
-        filteredLinks = filteredLinks.filter(link =>
-            visibleNodeIds.has(link.from_node_id) && visibleNodeIds.has(link.to_node_id)
-        );
-
-        // Apply date filters to links based on last_seen if available
-        if (startTimestamp !== null || endTimestamp !== null) {
-            filteredLinks = filteredLinks.filter(link => {
-                if (!link.last_seen_str) return true;
-                const linkTs = Date.parse(link.last_seen_str) / 1000;
-                if (startTimestamp !== null && linkTs < startTimestamp) return false;
-                if (endTimestamp !== null && linkTs > endTimestamp) return false;
-                return true;
-            });
-        }
-
-        // Update global variables
-        nodeData = filteredNodes;
-        tracerouteLinkData = filteredLinks.filter(link => link.link_type === 'traceroute');
-        packetLinkData = filteredLinks.filter(link => link.link_type === 'packet');
-        allNodes = nodeData; // Set the unified node list
-
-        // Update the map display
-        updateMapDisplay();
-    }
-
-    // Update map display with filtered data
-    function updateMapDisplay() {
-        // Update statistics
-        updateStats();
-
-        // Clear existing markers
-        markerClusterGroup.clearLayers();
-        nodeMarkers = [];
-
-        // Add markers for each filtered node
-        nodeData.forEach(node => {
-            addNodeMarker(node);
-        });
-
-        // Update unified node list
-        showAllNodes();
-
-        // Load links if at least one type is enabled
-        if (showTracerouteLinks && tracerouteLinkData.length > 0) {
-            drawTracerouteLinks();
-        }
-
-        if (showPacketLinks && packetLinkData.length > 0) {
-            drawPacketLinks();
-        }
-
-        // Fit map only on first render
-        if (firstDisplay && nodeMarkers.length > 0) {
-            setTimeout(() => {
-                fitMapToNodes();
-            }, 500);
-            firstDisplay = false;
-        }
-    }
-
-    // Add a marker for a node
-    function addNodeMarker(node) {
-        // Create custom marker with role-based styling
-        const roleColor = getRoleColor(node.role);
-
-        // Determine display text for the marker
-        let displayText = node.short_name || node.display_name;
-
-        // Handle the case where display_name is "Node {hex_id}" format
-        if (!displayText || displayText.trim() === '' || displayText.startsWith('Node ')) {
-            const nodeIdHex = node.node_id.toString(16).padStart(8, '0');
-            displayText = nodeIdHex.slice(-4).toUpperCase();
-        } else if (displayText.length > 4) {
-            displayText = displayText.substring(0, 4);
-        }
-
-        const markerIcon = L.divIcon({
-            className: 'custom-node-marker',
-            html: el('div', {
-                className: 'node-marker-container',
-                style: { backgroundColor: roleColor }
-            }, el('div', { className: 'node-marker-label' }, displayText)),
-            iconSize: [40, 40],
-            iconAnchor: [20, 20]
-        });
-
-        const marker = L.marker([node.latitude, node.longitude], { icon: markerIcon });
-
-        // Create popup content
-        const popupContent = createNodePopupContent(node);
-        marker.bindPopup(popupContent);
-
-        // Add click handler
-        marker.on('click', function () {
-            selectNode(node);
-        });
-
-        markerClusterGroup.addLayer(marker);
-        nodeMarkers.push(marker);
-    }
-
-    // Create popup content for a node
-    function createNodePopupContent(node) {
-        const nodeIdHex = node.node_id.toString(16).padStart(8, '0');
-        const ageHours = (Date.now() / 1000 - node.timestamp) / 3600;
-        const ageClass = getAgeClass(ageHours);
-        const roleColor = getRoleColor(node.role);
-
-        const button = el('button', { className: 'btn btn-sm btn-primary', type: 'button' }, 'View Details');
-        button.addEventListener('click', () => viewNodeDetails(node.node_id));
-
-        return el('div', { className: 'node-marker-info' },
-            el('div', { className: 'node-marker-title' }, node.display_name),
-            el('div', null, el('strong', null, 'ID:'), textNode(` !${nodeIdHex}`)),
-            node.short_name ? el('div', null, el('strong', null, 'Short Name:'), textNode(` ${node.short_name}`)) : null,
-            node.role ? el('div', null,
-                el('strong', null, 'Role:'),
-                textNode(' '),
-                el('span', { className: 'badge', style: { backgroundColor: roleColor } }, node.role)
-            ) : null,
-            el('div', null, el('strong', null, 'Location:'), textNode(` ${node.latitude.toFixed(6)}, ${node.longitude.toFixed(6)}`)),
-            node.altitude ? el('div', null, el('strong', null, 'Altitude:'), textNode(` ${node.altitude}m`)) : null,
-            node.hw_model ? el('div', null, el('strong', null, 'Hardware:'), textNode(` ${node.hw_model}`)) : null,
-            el('div', null,
-                el('strong', null, 'Age:'),
-                textNode(' '),
-                el('span', { className: `age-indicator ${ageClass}` }, formatAge(ageHours))
-            ),
-            el('div', { className: 'mt-2' }, button)
-        );
-    }
-
-    // Helper to build a node list item element
-    function buildNodeListItem(node, selectHandler) {
-        const nodeIdHex = node.node_id.toString(16).padStart(8, '0');
-        const ageHours = (Date.now() / 1000 - node.timestamp) / 3600;
-        const ageClass = getAgeClass(ageHours);
-        const roleColor = getRoleColor(node.role);
-        const item = el('div', { className: 'node-list-item' });
-        item.dataset.nodeId = String(node.node_id);
-        item.addEventListener('click', () => selectHandler(node.node_id));
-
-        item.append(
-            el('div', null,
-                el('strong', null, node.display_name),
-                node.role ? textNode(' ') : null,
-                node.role ? el('span', {
-                    className: 'badge badge-sm',
-                    style: { backgroundColor: roleColor, fontSize: '0.6em' }
-                }, formatRole(node.role)) : null
-            ),
-            el('small', { className: 'text-muted' }, `!${nodeIdHex}`),
-            el('br'),
-            el('span', { className: `age-indicator ${ageClass}` }, formatAge(ageHours)),
-            node.hw_model ? el('small', { className: 'text-secondary ms-2' }, node.hw_model) : null
-        );
-
-        return item;
-    }
-
-    // Unified node search and display
-    function searchNodes(query) {
-        if (!allNodes || allNodes.length === 0) {
-            return;
-        }
-
-        const results = allNodes.filter(node => {
-            const nodeIdHex = node.node_id.toString(16).padStart(8, '0');
-            return node.display_name.toLowerCase().includes(query) ||
-                nodeIdHex.includes(query) ||
-                node.node_id.toString().includes(query) ||
-                (node.hw_model && node.hw_model.toLowerCase().includes(query));
-        }).slice(0, 20); // Limit to 20 results
-
-        searchResults = results;
-        displayNodeList(results, true);
-
-        // Update search count
-        document.getElementById('searchResultsCount').style.display = 'block';
-        document.getElementById('searchCount').textContent = results.length;
-    }
-
-    // Show all nodes (when not searching)
-    function showAllNodes() {
-        searchResults = [];
-        displayNodeList(allNodes, false);
-
-        // Hide search count
-        document.getElementById('searchResultsCount').style.display = 'none';
-    }
-
-    // Display node list (unified for search results and full list)
-    function displayNodeList(nodes, isSearchResults = false) {
-        const container = document.getElementById('nodeList');
-        const nodeCount = document.getElementById('nodeCount');
-
-        if (!isSearchResults) {
-            nodeCount.textContent = nodes.length;
-        }
-
-        if (nodes.length === 0) {
-            const message = isSearchResults ? 'No nodes found' : 'No nodes available';
-            setChildren(container,
-                el('div', { className: 'text-center text-muted py-4' }, el('small', null, message))
-            );
-            return;
-        }
-
-        // Sort nodes by name
-        const sortedNodes = [...nodes].sort((a, b) => a.display_name.localeCompare(b.display_name));
-
-        container.replaceChildren();
-        sortedNodes.forEach((node) => container.appendChild(buildNodeListItem(node, selectNodeFromList)));
-
-        // Update selection highlighting
-        updateNodeListSelection();
-    }
-
-    // Focus on a node on the map
-    function focusOnNode(node) {
-        if (map) {
-            map.setView([node.latitude, node.longitude], 15);
-        }
-    }
-
-    // Select a node
-    function selectNode(node) {
-        selectedNodeId = node.node_id;
-
-        // Show hop depth controls
-        document.getElementById('hopDepthSection').style.display = 'block';
-
-        // Update node list selection
-        updateNodeListSelection();
-
-        // Show node details
-        showSelectedNodeDetails(node);
-
-        // Apply hop filter & render (skip map fit so we stay centered on the clicked node)
-        drawHopNetwork(true);
-
-        // Show precision circle
-        showPrecisionCircle(node);
-    }
-
-    // Show selected node details
-    function showSelectedNodeDetails(node) {
-        const nodeIdHex = node.node_id.toString(16).padStart(8, '0');
-        const ageHours = (Date.now() / 1000 - node.timestamp) / 3600;
-        const ageClass = getAgeClass(ageHours);
-        const roleColor = getRoleColor(node.role);
-
-        const detailsButton = buttonLink({
-            href: safePath(`/node/${encodeURIComponent(String(node.node_id))}`),
-            className: 'btn btn-primary btn-sm',
-            iconClass: 'bi bi-router',
-            text: 'View Node Details'
-        });
-
-        setChildren(document.getElementById('selectedDetailsContent'),
-            el('div', { className: 'row' },
-                el('div', { className: 'col-12' },
-                    el('h6', null, node.display_name),
-                    el('p', { className: 'text-muted' }, `Node ID: !${nodeIdHex}`),
-                    node.short_name ? el('p', { className: 'text-muted' }, `Short: ${node.short_name}`) : null
-                )
-            ),
-            el('div', { className: 'row' },
-                el('div', { className: 'col-6' }, el('strong', null, 'Location:'), el('br'), el('small', null, `${node.latitude.toFixed(6)}, ${node.longitude.toFixed(6)}`)),
-                el('div', { className: 'col-6' }, el('strong', null, 'Age:'), el('br'), el('span', { className: `age-indicator ${ageClass}` }, formatAge(ageHours)))
-            ),
-            node.role || node.altitude ? el('div', { className: 'row mt-2' },
-                node.role ? el('div', { className: 'col-6' }, el('strong', null, 'Role:'), el('br'), el('span', { className: 'badge', style: { backgroundColor: roleColor } }, node.role)) : null,
-                node.altitude ? el('div', { className: 'col-6' }, el('strong', null, 'Altitude:'), el('br'), el('span', { className: 'text-info' }, `${node.altitude}m`)) : null
-            ) : null,
-            node.hw_model ? el('div', { className: 'row mt-2' },
-                el('div', { className: 'col-12' }, el('strong', null, 'Hardware:'), el('br'), el('span', { className: 'text-secondary' }, node.hw_model))
-            ) : null,
-            el('div', { className: 'row mt-2' }, el('div', { className: 'col-12' }, detailsButton))
-        );
-        document.getElementById('selectedDetails').style.display = 'block';
-    }
-
-    // Clear node selection
-    function clearNodeSelection() {
-        selectedNodeId = null;
-
-        // Hide hop depth controls
-        document.getElementById('hopDepthSection').style.display = 'none';
-        currentHopDepth = 1;
-        document.getElementById('hopDepthSelect').value = '1';
-
-        // Clear search result highlights
-        document.querySelectorAll('.search-result-item').forEach(item => {
-            item.classList.remove('selected');
-        });
-
-        // Clear node list selection
-        updateNodeListSelection();
-
-        // Hide selected details
-        document.getElementById('selectedDetails').style.display = 'none';
-
-        // Hide precision circle
-        if (precisionCircle) {
-            map.removeLayer(precisionCircle);
-            precisionCircle = null;
-        }
-
-        // Restore full map display
-        updateMapDisplay();
-    }
-
-    // Clear search results
-    function clearSearchResults() {
-        document.getElementById('searchResults').replaceChildren();
-        searchResults = [];
-    }
-
-    // Select node from list
-    function selectNodeFromList(nodeId) {
-        const node = nodeData.find(n => n.node_id === nodeId);
-        if (node) {
-            focusOnNode(node);
-            selectNode(node);
-        }
-    }
-
-    // Update node list selection
-    function updateNodeListSelection() {
-        document.querySelectorAll('.node-list-item').forEach(item => {
-            const nodeId = parseInt(item.dataset.nodeId || '', 10);
-            item.classList.toggle('selected', nodeId === selectedNodeId);
-        });
-    }
-
-    // Update statistics
-    function updateStats() {
-        document.getElementById('statsNodes').textContent = nodeData.length;
-        document.getElementById('statsWithLocation').textContent = nodeData.length;
-        document.getElementById('statsLinks').textContent = tracerouteLinkData.length + packetLinkData.length;
-        document.getElementById('statsLastUpdate').textContent = new Date().toLocaleTimeString();
-    }
-
-    // Show precision circle
-    function showPrecisionCircle(node) {
-        // Remove existing circle
-        if (precisionCircle) {
-            map.removeLayer(precisionCircle);
-        }
-
-        // Use real GPS precision if available, otherwise fall back to age-based estimation
-        let radiusMeters = 10; // Default precision
-        let precisionSource = 'estimated';
-
-        if (node.precision_meters && node.precision_meters > 0) {
-            // Use actual GPS precision from the position packet
-            radiusMeters = node.precision_meters;
-            precisionSource = 'GPS reported';
-        } else {
-            // Fall back to age-based estimation
-            const ageHours = (Date.now() / 1000 - node.timestamp) / 3600;
-            if (ageHours > 168) { // > 1 week
-                radiusMeters = 500; // Very imprecise for very old data
-            } else if (ageHours > 24) { // > 1 day
-                radiusMeters = 100; // Less precise for old data
-            } else if (ageHours > 6) { // > 6 hours
-                radiusMeters = 30; // Medium precision
-            } else if (ageHours > 1) { // > 1 hour
-                radiusMeters = 15; // Good precision
-            }
-            precisionSource = 'age estimated';
-        }
-
-        // Create circle
-        precisionCircle = L.circle([node.latitude, node.longitude], {
-            color: '#007bff',
-            fillColor: '#007bff',
-            fillOpacity: 0.1,
-            radius: radiusMeters
-        }).addTo(map);
-
-        // No tooltip for precision circles per user request
-    }
-
-    // Helper functions
-    function getAgeClass(ageHours) {
-        if (ageHours < 1) return 'age-fresh';
-        if (ageHours < 24) return 'age-recent';
-        return 'age-old';
-    }
-
-    function formatAge(ageHours) {
-        if (isNaN(ageHours) || ageHours < 0) {
-            return 'Unknown';
-        }
-        if (ageHours < 1) {
-            return `${Math.round(ageHours * 60)}m ago`;
-        } else if (ageHours < 24) {
-            return `${Math.round(ageHours)}h ago`;
-        } else {
-            return `${Math.round(ageHours / 24)}d ago`;
-        }
-    }
-
-    function getRoleColor(role) {
-        // Get CSS custom property values from the document
-        const computedStyle = getComputedStyle(document.documentElement);
-
-        switch (role) {
-            case 'CLIENT': return computedStyle.getPropertyValue('--bs-primary').trim(); // Blue
-            case 'CLIENT_MUTE': return computedStyle.getPropertyValue('--bs-secondary').trim(); // Gray
-            case 'CLIENT_BASE': return computedStyle.getPropertyValue('--bs-secondary').trim(); // Gray
-            case 'ROUTER': return computedStyle.getPropertyValue('--bs-success').trim(); // Green
-            case 'ROUTER_LATE': return computedStyle.getPropertyValue('--bs-success').trim(); // Green (same as ROUTER)
-            case 'REPEATER': return computedStyle.getPropertyValue('--bs-warning').trim(); // Yellow
-            case 'ROUTER_CLIENT': return computedStyle.getPropertyValue('--bs-info').trim(); // Teal
-            case 'SENSOR': return computedStyle.getPropertyValue('--bs-sensor').trim(); // Pink
-            default: return computedStyle.getPropertyValue('--bs-danger').trim(); // Red for unknown/null roles
-        }
-    }
-
-    function formatRole(role) {
-        if (!role || role === 'Unknown') return '?';
-        switch (role) {
-            case 'CLIENT': return 'C';
-            case 'CLIENT_MUTE': return 'CM';
-            case 'CLIENT_BASE': return 'CB';
-            case 'ROUTER': return 'R';
-            case 'ROUTER_LATE': return 'RL';
-            case 'REPEATER': return 'RP';
-            case 'ROUTER_CLIENT': return 'RC';
-            case 'SENSOR': return 'S';
-            default: return '?';
-        }
-    }
-
-    // Map control functions
-    function fitMapToNodes() {
-        if (nodeMarkers.length === 0) {
-            return;
-        }
-
-        // Include every visible node in the bounds. Portugal's islands are
-        // legitimate geographic extremes, not outliers to be discarded.
-        const latLngs = nodeMarkers.map(m => m.getLatLng());
-        const bounds = L.latLngBounds(latLngs);
-
-        // Determine extra bottom padding on mobile when the sidebar is expanded
-        let paddingTopLeft = [20, 20];
-        let paddingBottomRight = [20, 20];
-
-        if (window.innerWidth <= 768) {
-            const sidebar = document.getElementById('sidebar');
-            if (sidebar) {
-                // Collapsed sidebar shows only a ~60px header, otherwise full 60vh
-                const sidebarHeight = sidebar.classList.contains('collapsed') ? 60 : sidebar.clientHeight || window.innerHeight * 0.6;
-                paddingBottomRight = [20, 20 + sidebarHeight];
-            }
-        }
-
-        // A single coordinate produces zero-area bounds and an invalid infinite zoom.
-        if (bounds.isValid() && !bounds.getNorthEast().equals(bounds.getSouthWest())) {
-            map.fitBounds(bounds, {
-                paddingTopLeft: paddingTopLeft,
-                paddingBottomRight: paddingBottomRight,
-            });
-        }
-    }
-
-    function toggleTracerouteLinks() {
-        showTracerouteLinks = !showTracerouteLinks;
-
-        // Clear existing traceroute polylines
-        tracerouteLinks.forEach(link => map.removeLayer(link));
-        tracerouteLinks = [];
-
-        if (selectedNodeId !== null) {
-            // When a node is selected, just redraw hop network respecting new visibility
-            drawHopNetwork();
-            return;
-        }
-
-        const btn = document.getElementById('linkToggleBtn'); // may be null on this page
-
-        if (showTracerouteLinks) {
-            drawTracerouteLinks();
-            if (btn) {
-                btn.innerHTML = '<i class="bi bi-link-45deg"></i> Hide Traceroute Links';
-                btn.className = 'btn btn-sm btn-outline-info';
+                icon.className = 'bi bi-chevron-left';
             }
         } else {
-            if (btn) {
-                btn.innerHTML = '<i class="bi bi-link-45deg-off"></i> Show Traceroute Links';
-                btn.className = 'btn btn-sm btn-outline-secondary';
-            }
-        }
-    }
-
-    function togglePacketLinks() {
-        showPacketLinks = !showPacketLinks;
-
-        // Clear existing packet polylines
-        packetLinks.forEach(link => map.removeLayer(link));
-        packetLinks = [];
-
-        if (selectedNodeId !== null) {
-            drawHopNetwork();
-            return;
-        }
-
-        const btn = document.getElementById('packetLinkToggleBtn'); // may be null
-
-        if (showPacketLinks) {
-            drawPacketLinks();
-            if (btn) {
-                btn.innerHTML = '<i class="bi bi-envelope-open"></i> Show Packet Links';
-                btn.className = 'btn btn-sm btn-outline-secondary';
-            }
-        } else {
-            if (btn) {
-                btn.innerHTML = '<i class="bi bi-envelope-open"></i> Show Packet Links';
-                btn.className = 'btn btn-sm btn-outline-secondary';
-            }
-        }
-    }
-
-    // Draw traceroute links on the map
-    function drawTracerouteLinks() {
-        drawTracerouteLinksFiltered(null);
-    }
-
-    // Draw traceroute links with optional filtering by node
-    function drawTracerouteLinksFiltered(filterNodeId = null) {
-        // Clear existing traceroute polylines
-        tracerouteLinks.forEach(link => map.removeLayer(link));
-        tracerouteLinks = [];
-
-        const nodePositions = {};
-
-        // Build node position lookup
-        nodeData.forEach(node => {
-            nodePositions[node.node_id] = [node.latitude, node.longitude];
-        });
-
-        // Start with traceroute link data only
-        let linksToShow = tracerouteLinkData;
-        if (filterNodeId !== null) {
-            linksToShow = linksToShow.filter(link =>
-                link.from_node_id === filterNodeId ||
-                link.to_node_id === filterNodeId
-            );
-        }
-
-        linksToShow.forEach(link => {
-            const fromPos = nodePositions[link.from_node_id];
-            const toPos = nodePositions[link.to_node_id];
-
-            if (!fromPos || !toPos) {
-                return; // Skip if either node doesn't have position
-            }
-
-            // Determine link color and style based on success rate and SNR
-            let linkColor = '#999999';
-            let linkWeight = 2;
-            let linkOpacity = 0.6;
-
-            // If filtering by node, highlight the selected node's links
-            if (filterNodeId !== null) {
-                linkWeight = 3; // Make filtered links thicker
-                linkOpacity = 0.9; // Make them more opaque
-            }
-
-            if (link.success_rate >= 80) {
-                linkColor = '#28a745'; // Green for high success
-            } else if (link.success_rate >= 50) {
-                linkColor = '#ffc107'; // Yellow for medium success
+            if (isMobile) {
+                icon.className = 'bi bi-chevron-down';
             } else {
-                linkColor = '#dc3545'; // Red for low success
+                icon.className = 'bi bi-chevron-right';
             }
-
-            // Create the line
-            const line = L.polyline([fromPos, toPos], {
-                color: linkColor,
-                weight: linkWeight,
-                opacity: linkOpacity,
-                dashArray: link.success_rate < 50 ? '5, 5' : null // Dashed for unreliable links
-            });
-
-            // Add popup with link information
-            const popupContent = createLinkPopupContent(link);
-            line.bindPopup(popupContent);
-
-            line.addTo(map);
-            tracerouteLinks.push(line);
-        });
-    }
-
-    // Draw only links connected to a specific node
-    function drawFilteredTracerouteLinks(nodeId) {
-        drawTracerouteLinksFiltered(nodeId);
-    }
-
-    // Draw packet links on the map
-    function drawPacketLinks() {
-        drawPacketLinksFiltered(null);
-    }
-
-    // Draw packet links with optional filtering by node
-    function drawPacketLinksFiltered(filterNodeId = null) {
-        // Clear existing packet polylines
-        packetLinks.forEach(link => map.removeLayer(link));
-        packetLinks = [];
-
-        const nodePositions = {};
-
-        // Build node position lookup
-        nodeData.forEach(node => {
-            nodePositions[node.node_id] = [node.latitude, node.longitude];
-        });
-
-        // Start with packet link data only
-        let linksToShow = packetLinkData;
-        if (filterNodeId !== null) {
-            linksToShow = linksToShow.filter(link =>
-                link.from_node_id === filterNodeId ||
-                link.to_node_id === filterNodeId
-            );
         }
 
-        linksToShow.forEach(link => {
-            const fromPos = nodePositions[link.from_node_id];
-            const toPos = nodePositions[link.to_node_id];
-
-            if (!fromPos || !toPos) {
-                return; // Skip if either node doesn't have position
-            }
-
-            // Determine link color and style based on success rate and SNR
-            let linkColor = '#999999';
-            let linkWeight = 2;
-            let linkOpacity = 0.6;
-
-            // If filtering by node, highlight the selected node's links
-            if (filterNodeId !== null) {
-                linkWeight = 3; // Make filtered links thicker
-                linkOpacity = 0.9; // Make them more opaque
-            }
-
-            if (link.success_rate >= 80) {
-                linkColor = '#28a745'; // Green for high success
-            } else if (link.success_rate >= 50) {
-                linkColor = '#ffc107'; // Yellow for medium success
-            } else {
-                linkColor = '#dc3545'; // Red for low success
-            }
-
-            // Packet links get dashed style to visually distinguish
-            const isPacket = link.link_type === 'packet';
-
-            const line = L.polyline([fromPos, toPos], {
-                color: linkColor,
-                weight: linkWeight,
-                opacity: linkOpacity,
-                dashArray: isPacket ? '3, 6' : (link.success_rate < 50 ? '5, 5' : null)
-            });
-
-            // Add popup with link information
-            const popupContent = createLinkPopupContent(link);
-            line.bindPopup(popupContent);
-
-            line.addTo(map);
-            packetLinks.push(line);
-        });
-    }
-
-    // Draw only links connected to a specific node
-    function drawFilteredPacketLinks(nodeId) {
-        drawPacketLinksFiltered(nodeId);
-    }
-
-    // Create popup content for traceroute links
-    function createLinkPopupContent(link) {
-        const fromNode = nodeData.find(n => n.node_id === link.from_node_id);
-        const toNode = nodeData.find(n => n.node_id === link.to_node_id);
-
-        const fromName = fromNode ? fromNode.display_name : `!${link.from_node_id.toString(16).padStart(8, '0')}`;
-        const toName = toNode ? toNode.display_name : `!${link.to_node_id.toString(16).padStart(8, '0')}`;
-
-        let qualityClass = 'text-success';
-        if (link.success_rate < 50) qualityClass = 'text-danger';
-        else if (link.success_rate < 80) qualityClass = 'text-warning';
-
-        // Format timestamp using timezone preference
-        const formattedTime = (typeof formatTimestamp === 'function' && link.last_seen)
-            ? formatTimestamp(link.last_seen)
-            : (link.last_seen_str || 'Unknown');
-
-        // Check if both nodes have locations for line-of-sight analysis
-        const hasLocations = fromNode && toNode &&
-            fromNode.latitude && fromNode.longitude &&
-            toNode.latitude && toNode.longitude;
-
-        const historyButton = el('button', { className: 'btn btn-sm btn-primary', type: 'button' }, 'View History');
-        historyButton.addEventListener('click', () => showTracerouteHistory(link.from_node_id, link.to_node_id));
-
-        const losButton = hasLocations
-            ? el('button', { className: 'btn btn-sm btn-success', type: 'button' }, icon('bi bi-bezier'), textNode(' Line of Sight'))
-            : null;
-        if (losButton) {
-            losButton.addEventListener('click', () => showLineOfSight(link.from_node_id, link.to_node_id));
-        }
-
-        return el('div', { className: 'traceroute-link-info' },
-            el('div', { className: 'fw-bold mb-2' }, link.link_type === 'packet' ? 'Direct Packet Link' : 'Traceroute RF Hop'),
-            el('div', null, el('strong', null, 'From:'), textNode(` ${fromName}`)),
-            el('div', null, el('strong', null, 'To:'), textNode(` ${toName}`)),
-            el('div', null, el('strong', null, 'Success Rate:'), textNode(' '), el('span', { className: qualityClass }, `${link.success_rate.toFixed(1)}%`)),
-            el('div', null, el('strong', null, 'Attempts:'), textNode(` ${link.total_hops_seen}`)),
-            el('div', null, el('strong', null, 'Last Seen:'), textNode(` ${formattedTime}`)),
-            link.avg_snr ? el('div', null, el('strong', null, 'Avg SNR:'), textNode(` ${link.avg_snr.toFixed(1)} dB`)) : null,
-            link.avg_rssi ? el('div', null, el('strong', null, 'Avg RSSI:'), textNode(` ${link.avg_rssi.toFixed(0)} dBm`)) : null,
-            el('div', { className: 'mt-2 d-flex gap-1' }, historyButton, losButton)
-        );
-    }
-
-    // Show detailed traceroute history between two nodes
-    function showTracerouteHistory(fromNodeId, toNodeId) {
-        let url;
-        if (window.URLFilterManager) {
-            const urlManager = new URLFilterManager();
-            url = urlManager.createFilteredURL('/traceroute-hops', {
-                from_node: fromNodeId,
-                to_node: toNodeId
-            });
-        } else {
-            // Fallback if URL filter manager is not available
-            url = `/traceroute-hops?from_node=${fromNodeId}&to_node=${toNodeId}`;
-        }
-        window.open(url, '_blank');
-    }
-
-    // View node details
-    function viewNodeDetails(nodeId) {
-        window.open(`/node/${nodeId}`, '_blank');
-    }
-
-    // Refresh map
-    function refreshMap() {
-        loadNodeLocations();
-    }
-
-    // Loading/error functions
-    function showLoading() {
-        document.getElementById('mapLoading').style.display = 'flex';
-        document.getElementById('map').style.opacity = '0.5';
-        document.getElementById('mapError').style.display = 'none';
-    }
-
-    function hideLoading() {
-        document.getElementById('mapLoading').style.display = 'none';
-        document.getElementById('map').style.opacity = '1';
-    }
-
-    function showError(message) {
-        document.getElementById('mapLoading').style.display = 'none';
-        document.getElementById('map').style.opacity = '0.5';
-        const errorDiv = document.getElementById('mapError');
-        errorDiv.style.display = 'flex';
-        errorDiv.querySelector('p').textContent = message;
-    }
-
-    // Handle window resize
-    window.addEventListener('resize', function () {
-        if (map) {
-            setTimeout(() => {
+        // Trigger map resize after animation
+        setTimeout(() => {
+            if (map) {
                 map.invalidateSize();
                 fitMapToNodes();
-            }, 100);
+            }
+        }, 300);
+    });
+
+    // Handle window resize to update toggle button icon
+    $(window).on('resize', function() {
+        const sidebar = document.getElementById('sidebar');
+        const icon = document.querySelector('#toggleSidebar i');
+        const isMobile = window.innerWidth <= 768;
+
+        if (sidebar && icon) {
+            if (sidebar.classList.contains('collapsed')) {
+                icon.className = isMobile ? 'bi bi-chevron-up' : 'bi bi-chevron-left';
+            } else {
+                icon.className = isMobile ? 'bi bi-chevron-down' : 'bi bi-chevron-right';
+            }
         }
     });
 
-    // Compute nodes within given hop depth using allLinkData
-    function computeNodesWithinHops(startNodeId, maxHops) {
-        const visited = new Set([startNodeId]);
-        let frontier = [startNodeId];
-        let hops = 0;
-        while (frontier.length > 0 && hops < maxHops) {
-            const nextFrontier = [];
-            frontier.forEach(nodeId => {
-                allLinkData.forEach(link => {
-                    if (link.from_node_id === nodeId && !visited.has(link.to_node_id)) {
-                        visited.add(link.to_node_id);
-                        nextFrontier.push(link.to_node_id);
-                    } else if (link.to_node_id === nodeId && !visited.has(link.from_node_id)) {
-                        visited.add(link.from_node_id);
-                        nextFrontier.push(link.from_node_id);
-                    }
-                });
-            });
-            frontier = nextFrontier;
-            hops += 1;
+    // Set initial icon orientation on page load
+    const sidebar = document.getElementById('sidebar');
+    const initialIcon = document.querySelector('#toggleSidebar i');
+    const isMobileInitial = window.innerWidth <= 768;
+    if (sidebar && initialIcon) {
+        if (sidebar.classList.contains('collapsed')) {
+            initialIcon.className = isMobileInitial ? 'bi bi-chevron-up' : 'bi bi-chevron-left';
+        } else {
+            initialIcon.className = isMobileInitial ? 'bi bi-chevron-down' : 'bi bi-chevron-right';
         }
-        return visited;
     }
 
-    // Draw network limited by hop depth around the selected node
-    function drawHopNetwork(skipFit = false) {
-        if (selectedNodeId === null) {
+    // Handle clear selection button
+    $('#clearSelection').on('click', function() {
+        clearNodeSelection();
+    });
+
+    // Handle node search with unified list
+    // Shared NodePicker: on selection, focus + select on the map when the
+    // node has a known position; informational toast otherwise.
+    $('#nodeSearch_value').on('change', function() {
+        const nodeId = Number(this.value);
+        if (!nodeId) { showAllNodes(); return; }
+        const node = allNodes.find(n => n.node_id === nodeId);
+        if (node && node.latitude != null && node.longitude != null) {
+            focusOnNode(node);
+            selectNode(node);
+        } else {
+            if (window.MallaToast) {
+                window.MallaToast.info(`!${nodeId.toString(16).padStart(8, '0')}: no plotted position in the current window`, { title: 'Node selected' });
+            }
+        }
+    });
+
+    $('#clearSearch').on('click', function() {
+        document.querySelectorAll('.node-picker-clear').forEach(b => b.click());
+        showAllNodes();
+        clearNodeSelection();
+    });
+
+    // The global range is the map's only time control. The fetch is bound to
+    // it (see buildFilterParams): widening past the loaded snapshot refetches
+    // (debounced); narrowing filters the rows already in memory.
+    let _refetchTimer = null;
+    let _lastFetchWindow = '';
+    if (window.MallaRange) {
+        window.MallaRange.onRangeChange(function (range, meta) {
+            if (meta && meta.via === 'override') return;
+            updateWindowChip();
+            applyClientSideFilters();
+            const key = rangeKey();
+            // Reset the debounce on every move so a rapid A→B→A selection
+            // still lands one fetch for the final window.
+            if (_refetchTimer) clearTimeout(_refetchTimer);
+            if (key !== _lastFetchWindow) {
+                _refetchTimer = setTimeout(() => {
+                    _lastFetchWindow = key;
+                    if (typeof loadNodeLocations === 'function') loadNodeLocations();
+                }, 400);
+            }
+        });
+    }
+
+    // Handle filter form submission
+    $('#locationFilterForm').on('submit', function(e) {
+        e.preventDefault();
+        applyClientSideFilters();
+    });
+
+    // Link type checkbox handlers
+    $('#tracerouteLinksCheckbox').on('change', function() {
+        const desiredState = this.checked;
+        if (desiredState !== showTracerouteLinks) {
+            toggleTracerouteLinks();
+        }
+    });
+
+    $('#packetLinksCheckbox').on('change', function() {
+        const desiredState = this.checked;
+        if (desiredState !== showPacketLinks) {
+            togglePacketLinks();
+        }
+    });
+
+    // Hop depth selector change handler
+    $('#hopDepthSelect').on('change', function() {
+        currentHopDepth = parseInt(this.value, 10);
+        if (selectedNodeId !== null) {
+            drawHopNetwork();
+        }
+    });
+
+    // Sync MaxAge select with date-time pickers
+    // Reflect the global range on load (after handlers are bound).
+    updateWindowChip();
+
+
+    // Move hop depth section just below the selected details container
+    $('#hopDepthSection').insertAfter($('#selectedDetails'));
+
+    // --------------------------------------------------------------
+    // Dynamic loading of primary channels for filter dropdown
+    // --------------------------------------------------------------
+    async function loadPrimaryChannels() {
+        try {
+            const channels = await window.MallaFilters.channels();
+            if (channels.length) {
+                const select = document.getElementById('channelFilter');
+                const allOption = select.querySelector('option[value=""]');
+                select.replaceChildren();
+                if (allOption) {
+                    select.appendChild(allOption);
+                }
+                channels.forEach((ch) => {
+                    const option = document.createElement('option');
+                    option.value = ch;
+                    option.textContent = ch;
+                    select.appendChild(option);
+                });
+            }
+        } catch (error) {
+            console.error('Error loading primary channels:', error);
+        }
+    }
+
+    // Load channels on interface init
+    loadPrimaryChannels();
+
+    // Baseline the fetched window once the first load settles.
+    setTimeout(() => { _lastFetchWindow = rangeKey(); }, 2500);
+
+    // Trigger change events for all form fields to initialize them based on default values
+    const formFields = document.querySelectorAll('#locationFilterForm select, #locationFilterForm input');
+    formFields.forEach(field => {
+        if (field.value) {
+            // Manually trigger the change event handler
+            const event = new Event('change', { bubbles: true });
+            field.dispatchEvent(event);
+        }
+    });
+}
+
+// Initialize the map
+function initMap() {
+    // Create map centered on a default location (will be updated when data loads)
+    map = L.map('map', {...window.openFreeMapLeafletMapOptions}).setView([39.5, -8.0], 6);
+
+    // Add appropriate tile layer based on current theme
+    updateMapTheme();
+
+    // Initialize marker cluster group
+    markerClusterGroup = L.markerClusterGroup({
+        maxClusterRadius: 50, // Cluster markers within 50 pixels
+        spiderfyOnMaxZoom: true,
+        showCoverageOnHover: true,
+        zoomToBoundsOnClick: true,
+        iconCreateFunction: function(cluster) {
+            const childCount = cluster.getChildCount();
+            let className = 'marker-cluster-small';
+            if (childCount > 10) {
+                className = 'marker-cluster-large';
+            } else if (childCount > 5) {
+                className = 'marker-cluster-medium';
+            }
+
+            return new L.DivIcon({
+                html: el('div', null, el('span', null, String(childCount))),
+                className: 'marker-cluster ' + className,
+                iconSize: new L.Point(40, 40)
+            });
+        }
+    });
+    map.addLayer(markerClusterGroup);
+
+    // Load node data
+    loadNodeLocations();
+}
+
+// Build filter parameters from form
+function buildFilterParams() {
+    const params = new URLSearchParams();
+
+    // Bound the server window to the shared range as well: the endpoint
+    // caps at 14 days, so wider selections need the explicit window, and
+    // "all" needs an explicit epoch-0 bound or it silently shows 14 days.
+    if (window.MallaRange && window.MallaRange.get) {
+        const r = window.MallaRange.get();
+        if (r.key === 'all') {
+            params.set('since', '1970-01-01T00:00:00.000Z');
+        } else if (r.sinceEpoch) {
+            params.set('since', new Date(r.sinceEpoch * 1000).toISOString());
+        }
+        if (r.untilEpoch) params.set('until', new Date(r.untilEpoch * 1000).toISOString());
+    }
+
+    // Role/etc filtering stays client-side
+    return params;
+}
+
+// Load node locations from API
+async function loadNodeLocations() {
+    try {
+        showLoading();
+
+        const params = buildFilterParams();
+        // v1 composite: paged location rows + opt-in link overlays
+        // (links are computed over the whole window, so page 1 only).
+        const rows = [];
+        let links = { traceroute_links: [], packet_links: [] };
+        let page = 1;
+        let hasNext = true;
+        while (hasNext && page <= 4) {
+            const query = new URLSearchParams(params);
+            query.set('page', String(page));
+            query.set('page_size', '5000');
+            if (page === 1) query.set('include_links', 'true');
+            const url = `/api/v1/locations?${query.toString()}`;
+            let body;
+            if (window.MallaAPI && typeof window.MallaAPI.getDetailed === 'function') {
+                const detailed = await window.MallaAPI.getDetailed(url, { silent: true });
+                // `links` is a top-level sibling of the envelope (payload).
+                body = {
+                    data: detailed.data,
+                    meta: detailed.meta,
+                    links: detailed.payload ? detailed.payload.links : null,
+                };
+            } else {
+                const resp = await fetch(url, { headers: { Accept: 'application/json' } });
+                if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+                body = await resp.json();
+            }
+            rows.push(...(Array.isArray(body.data) ? body.data : []));
+            if (page === 1 && body.links) links = body.links;
+            hasNext = !!(body.meta && body.meta.pagination && body.meta.pagination.has_next);
+            page += 1;
+        }
+        // v1 normalises `timestamp` to ISO-8601; the client-side age/date
+        // filters and formatters below all expect epoch seconds.
+        const toEpoch = (value) => {
+            if (value == null) return value;
+            if (typeof value === 'number') return value;
+            const ms = Date.parse(value);
+            return Number.isNaN(ms) ? value : ms / 1000;
+        };
+        const data = {
+            locations: rows.map((loc) => (
+                loc && loc.timestamp != null
+                    ? { ...loc, timestamp: toEpoch(loc.timestamp) }
+                    : loc
+            )),
+            traceroute_links: links.traceroute_links || [],
+            packet_links: links.packet_links || [],
+        };
+
+        if (data.error) {
+            showError(data.error);
             return;
         }
 
-        // Determine visible nodes
-        const visibleNodesSet = (currentHopDepth >= 999) ? new Set(nodeData.map(n => n.node_id)) : computeNodesWithinHops(selectedNodeId, currentHopDepth);
-        visibleNodesSet.add(selectedNodeId); // ensure selected node visible
+        // Store all data for client-side filtering
+        allNodeData = data.locations || [];
 
-        // Backup full dataset
-        const originalNodeData = [...nodeData];
+        // Combine traceroute and packet links but tag with type for filtering
+        const tracerouteLinksFetched = (data.traceroute_links || []).map(l => ({ ...l, link_type: 'traceroute' }));
+        const packetLinksFetched = (data.packet_links || []).map(l => ({ ...l, link_type: 'packet' }));
 
-        // Filter nodes for display
-        nodeData = originalNodeData.filter(n => visibleNodesSet.has(n.node_id));
+        allLinkData = [...tracerouteLinksFetched, ...packetLinksFetched];
 
-        // Re-render markers and links
-        markerClusterGroup.clearLayers();
-        nodeMarkers = [];
+        // Apply client-side filters
+        applyClientSideFilters();
 
-        // Clear existing links
-        tracerouteLinks.forEach(l => map.removeLayer(l));
-        tracerouteLinks = [];
-        packetLinks.forEach(l => map.removeLayer(l));
-        packetLinks = [];
+        hideLoading();
 
-        // Add markers
-        nodeData.forEach(addNodeMarker);
+    } catch (error) {
+        console.error('Error loading node locations:', error);
+        showError('Failed to load node locations');
+    }
+}
 
-        // Draw links restricted to visible nodes
-        if (showTracerouteLinks) {
-            if (currentHopDepth === 1) {
-                drawFilteredTracerouteLinks(selectedNodeId);
-            } else {
-                drawTracerouteLinks();
-            }
+// Time window: the global range is the map's only time control; the window
+// is never edited here, only reflected. The fetch is bounded by it and the
+// range listener refetches when the effective window moves.
+function rangeKey() {
+    if (!window.MallaRange || !window.MallaRange.get) return "";
+    const r = window.MallaRange.get();
+    return `${r.key}:${Math.round((r.sinceEpoch || 0) / 60)}:${Math.round((r.untilEpoch || 0) / 60)}`;
+}
+
+function mapWindow() {
+    if (!window.MallaRange || !window.MallaRange.get) return { since: null, until: null };
+    const r = window.MallaRange.get();
+    return { since: r.sinceEpoch || null, until: r.untilEpoch || null, key: r.key };
+}
+
+function updateWindowChip() {
+    const chip = document.getElementById('mapWindowChip');
+    if (!chip || !window.MallaRange) return;
+    const r = window.MallaRange.get();
+    chip.textContent = window.MallaRange.describe ? window.MallaRange.describe() : String(r.key);
+    chip.dataset.windowKey = String(r.key);
+}
+
+// Apply client-side filters to the data
+function applyClientSideFilters() {
+    const form = document.getElementById('locationFilterForm');
+    const formData = new FormData(form);
+
+    // Get filter values
+    const roleFilter = formData.get('roleFilter');
+    const channelFilter = formData.get('channelFilter');
+    const minContacts = formData.get('minContacts');
+
+    // Start with all data
+    let filteredNodes = [...allNodeData];
+    let filteredLinks = [...allLinkData];
+
+    const currentTime = Date.now() / 1000;
+
+    // Apply role filter
+    if (roleFilter) {
+        if (roleFilter === 'UNKNOWN') {
+            // Filter for nodes with null, undefined, or unknown roles
+            filteredNodes = filteredNodes.filter(node =>
+                !node.role || node.role === 'UNKNOWN' || node.role === 'Unknown'
+            );
+        } else {
+            filteredNodes = filteredNodes.filter(node => node.role === roleFilter);
         }
-        if (showPacketLinks) {
-            if (currentHopDepth === 1) {
-                drawFilteredPacketLinks(selectedNodeId);
-            } else {
-                drawPacketLinks();
+    }
+
+    // Apply channel filter
+    if (channelFilter) {
+        filteredNodes = filteredNodes.filter(node => node.primary_channel === channelFilter);
+    }
+
+    // Time window comes from the global range (single source of truth).
+    const windowBounds = mapWindow();
+    const startTimestamp = windowBounds.since;
+    const endTimestamp = windowBounds.until;
+    if (startTimestamp !== null) {
+        filteredNodes = filteredNodes.filter(node => node.timestamp >= startTimestamp);
+    }
+    if (endTimestamp !== null) {
+        filteredNodes = filteredNodes.filter(node => node.timestamp <= endTimestamp);
+    }
+
+    // Filter links by minimum number of direct contacts (total_hops_seen)
+    const minContactsNum = parseInt(minContacts || '1', 10);
+    if (!isNaN(minContactsNum) && minContactsNum > 1) {
+        filteredLinks = filteredLinks.filter(link => {
+            if (link.total_hops_seen !== undefined && link.total_hops_seen !== null) {
+                return link.total_hops_seen >= minContactsNum;
             }
-        }
+            // If metric not available, exclude link when threshold >1
+            return false;
+        });
+    }
 
-        // Update node list display & stats
-        displayNodeList(nodeData, false);
-        updateStats();
+    // Filter links to only include those between visible nodes
+    const visibleNodeIds = new Set(filteredNodes.map(node => node.node_id));
+    filteredLinks = filteredLinks.filter(link =>
+        visibleNodeIds.has(link.from_node_id) && visibleNodeIds.has(link.to_node_id)
+    );
 
-        // Refit map unless caller requested otherwise
-        if (!skipFit) {
+    // Apply date filters to links based on last_seen if available
+    if (startTimestamp !== null || endTimestamp !== null) {
+        filteredLinks = filteredLinks.filter(link => {
+            if (!link.last_seen_str) return true;
+            const linkTs = Date.parse(link.last_seen_str) / 1000;
+            if (startTimestamp !== null && linkTs < startTimestamp) return false;
+            if (endTimestamp !== null && linkTs > endTimestamp) return false;
+            return true;
+        });
+    }
+
+    // Update global variables
+    nodeData = filteredNodes;
+    tracerouteLinkData = filteredLinks.filter(link => link.link_type === 'traceroute');
+    packetLinkData = filteredLinks.filter(link => link.link_type === 'packet');
+    allNodes = nodeData; // Set the unified node list
+
+    // Update the map display
+    updateMapDisplay();
+}
+
+// Update map display with filtered data
+function updateMapDisplay() {
+    // Update statistics
+    updateStats();
+
+    // Clear existing markers
+    markerClusterGroup.clearLayers();
+    nodeMarkers = [];
+
+    // Add markers for each filtered node
+    nodeData.forEach(node => {
+        addNodeMarker(node);
+    });
+
+    // Update unified node list
+    showAllNodes();
+
+    // Load links if at least one type is enabled
+    if (showTracerouteLinks && tracerouteLinkData.length > 0) {
+        drawTracerouteLinks();
+    }
+
+    if (showPacketLinks && packetLinkData.length > 0) {
+        drawPacketLinks();
+    }
+
+    // Fit map only on first render
+    if (firstDisplay && nodeMarkers.length > 0) {
+        setTimeout(() => {
             fitMapToNodes();
+        }, 500);
+        firstDisplay = false;
+    }
+}
+
+// Add a marker for a node
+function addNodeMarker(node) {
+    // Create custom marker with role-based styling
+    const roleColor = getRoleColor(node.role);
+
+    // Determine display text for the marker
+    let displayText = node.short_name || node.display_name;
+
+    // Handle the case where display_name is "Node {hex_id}" format
+    if (!displayText || displayText.trim() === '' || displayText.startsWith('Node ')) {
+        const nodeIdHex = node.node_id.toString(16).padStart(8, '0');
+        displayText = nodeIdHex.slice(-4).toUpperCase();
+    } else if (displayText.length > 4) {
+        displayText = displayText.substring(0, 4);
+    }
+
+    const markerIcon = L.divIcon({
+        className: 'custom-node-marker',
+        html: el('div', {
+            className: 'node-marker-container',
+            style: { backgroundColor: roleColor }
+        }, el('div', { className: 'node-marker-label' }, displayText)),
+        iconSize: [40, 40],
+        iconAnchor: [20, 20]
+    });
+
+    const marker = L.marker([node.latitude, node.longitude], { icon: markerIcon });
+
+    // Create popup content
+    const popupContent = createNodePopupContent(node);
+    marker.bindPopup(popupContent);
+
+    // Add click handler
+    marker.on('click', function() {
+        selectNode(node);
+    });
+
+    markerClusterGroup.addLayer(marker);
+    nodeMarkers.push(marker);
+}
+
+// Create popup content for a node
+function createNodePopupContent(node) {
+    const nodeIdHex = node.node_id.toString(16).padStart(8, '0');
+    const ageHours = (Date.now() / 1000 - node.timestamp) / 3600;
+    const ageClass = getAgeClass(ageHours);
+    const roleColor = getRoleColor(node.role);
+
+    const button = el('button', { className: 'btn btn-sm btn-primary', type: 'button' }, 'View Details');
+    button.addEventListener('click', () => viewNodeDetails(node.node_id));
+
+    return el('div', { className: 'node-marker-info' },
+        el('div', { className: 'node-marker-title' }, node.display_name),
+        el('div', null, el('strong', null, 'ID:'), textNode(` !${nodeIdHex}`)),
+        node.short_name ? el('div', null, el('strong', null, 'Short Name:'), textNode(` ${node.short_name}`)) : null,
+        node.role ? el('div', null,
+            el('strong', null, 'Role:'),
+            textNode(' '),
+            el('span', { className: 'badge', style: { backgroundColor: roleColor } }, node.role)
+        ) : null,
+        el('div', null, el('strong', null, 'Location:'), textNode(` ${node.latitude.toFixed(6)}, ${node.longitude.toFixed(6)}`)),
+        node.altitude ? el('div', null, el('strong', null, 'Altitude:'), textNode(` ${node.altitude}m`)) : null,
+        node.hw_model ? el('div', null, el('strong', null, 'Hardware:'), textNode(` ${node.hw_model}`)) : null,
+        el('div', null,
+            el('strong', null, 'Age:'),
+            textNode(' '),
+            el('span', { className: `age-indicator ${ageClass}` }, formatAge(ageHours))
+        ),
+        el('div', { className: 'mt-2' }, button)
+    );
+}
+
+function buildNodeListItem(node, selectHandler) {
+    const nodeIdHex = node.node_id.toString(16).padStart(8, '0');
+    const ageHours = (Date.now() / 1000 - node.timestamp) / 3600;
+    const ageClass = getAgeClass(ageHours);
+    const roleColor = getRoleColor(node.role);
+    const item = el('div', { className: 'node-list-item' });
+    item.dataset.nodeId = String(node.node_id);
+    item.addEventListener('click', () => selectHandler(node.node_id));
+
+    item.append(
+        el('div', null,
+            el('strong', null, node.display_name),
+            node.role ? textNode(' ') : null,
+            node.role ? el('span', {
+                className: 'badge badge-sm',
+                // Role colours span bright pastels and dark slates; choose the
+                // text colour that passes contrast on the actual background.
+                style: {
+                    backgroundColor: roleColor,
+                    color: readableTextOn(roleColor),
+                    fontSize: '0.6em'
+                }
+            }, formatRole(node.role)) : null
+        ),
+        el('small', { className: 'text-muted' }, `!${nodeIdHex}`),
+        el('br'),
+        el('span', { className: `age-indicator ${ageClass}` }, formatAge(ageHours)),
+        node.hw_model ? el('small', { className: 'text-secondary ms-2' }, node.hw_model) : null
+    );
+
+    return item;
+}
+
+// Unified node search and display
+function searchNodes(query) {
+    if (!allNodes || allNodes.length === 0) {
+        return;
+    }
+
+    const results = allNodes.filter(node => {
+        const nodeIdHex = node.node_id.toString(16).padStart(8, '0');
+        return node.display_name.toLowerCase().includes(query) ||
+               nodeIdHex.includes(query) ||
+               node.node_id.toString().includes(query) ||
+               (node.hw_model && node.hw_model.toLowerCase().includes(query));
+    }).slice(0, 20); // Limit to 20 results
+
+    searchResults = results;
+    displayNodeList(results, true);
+
+    // Update search count
+    document.getElementById('searchResultsCount').style.display = 'block';
+    document.getElementById('searchCount').textContent = results.length;
+}
+
+// Show all nodes (when not searching)
+function showAllNodes() {
+    searchResults = [];
+    displayNodeList(allNodes, false);
+
+    // Hide search count
+    document.getElementById('searchResultsCount').style.display = 'none';
+}
+
+// Display node list (unified for search results and full list)
+function displayNodeList(nodes, isSearchResults = false) {
+    const container = document.getElementById('nodeList');
+    const nodeCount = document.getElementById('nodeCount');
+
+    if (!isSearchResults) {
+        nodeCount.textContent = nodes.length;
+    }
+
+    if (nodes.length === 0) {
+        const message = isSearchResults ? 'No nodes found' : 'No nodes available';
+        setChildren(container,
+            el('div', { className: 'text-center text-muted py-4' }, el('small', null, message))
+        );
+        return;
+    }
+
+    // Sort nodes by name
+    const sortedNodes = [...nodes].sort((a, b) => a.display_name.localeCompare(b.display_name));
+
+    container.replaceChildren();
+    sortedNodes.forEach((node) => container.appendChild(buildNodeListItem(node, selectNodeFromList)));
+
+    // Update selection highlighting
+    updateNodeListSelection();
+}
+
+// Focus on a node on the map
+function focusOnNode(node) {
+    if (map) {
+        map.setView([node.latitude, node.longitude], 15);
+    }
+}
+
+// Select a node
+function selectNode(node) {
+    selectedNodeId = node.node_id;
+
+    // Show hop depth controls
+    document.getElementById('hopDepthSection').style.display = 'block';
+
+    // Update node list selection
+    updateNodeListSelection();
+
+    // Show node details
+    showSelectedNodeDetails(node);
+
+    // Apply hop filter & render (skip map fit so we stay centered on the clicked node)
+    drawHopNetwork(true);
+
+    // Show precision circle
+    showPrecisionCircle(node);
+}
+
+// Show selected node details
+function showSelectedNodeDetails(node) {
+    const nodeIdHex = node.node_id.toString(16).padStart(8, '0');
+    const ageHours = (Date.now() / 1000 - node.timestamp) / 3600;
+    const ageClass = getAgeClass(ageHours);
+    const roleColor = getRoleColor(node.role);
+
+    const detailsButton = buttonLink({
+        href: safePath(`/node/${encodeURIComponent(String(node.node_id))}`),
+        className: 'btn btn-primary btn-sm',
+        iconClass: 'bi bi-router',
+        text: 'View Node Details'
+    });
+
+    setChildren(document.getElementById('selectedDetailsContent'),
+        el('div', { className: 'row' },
+            el('div', { className: 'col-12' },
+                el('h6', null, node.display_name),
+                el('p', { className: 'text-muted' }, `Node ID: !${nodeIdHex}`),
+                node.short_name ? el('p', { className: 'text-muted' }, `Short: ${node.short_name}`) : null
+            )
+        ),
+        el('div', { className: 'row' },
+            el('div', { className: 'col-6' }, el('strong', null, 'Location:'), el('br'), el('small', null, `${node.latitude.toFixed(6)}, ${node.longitude.toFixed(6)}`)),
+            el('div', { className: 'col-6' }, el('strong', null, 'Age:'), el('br'), el('span', { className: `age-indicator ${ageClass}` }, formatAge(ageHours)))
+        ),
+        node.role || node.altitude ? el('div', { className: 'row mt-2' },
+            node.role ? el('div', { className: 'col-6' }, el('strong', null, 'Role:'), el('br'), el('span', { className: 'badge', style: { backgroundColor: roleColor } }, node.role)) : null,
+            node.altitude ? el('div', { className: 'col-6' }, el('strong', null, 'Altitude:'), el('br'), el('span', { className: 'text-info' }, `${node.altitude}m`)) : null
+        ) : null,
+        node.hw_model ? el('div', { className: 'row mt-2' },
+            el('div', { className: 'col-12' }, el('strong', null, 'Hardware:'), el('br'), el('span', { className: 'text-secondary' }, node.hw_model))
+        ) : null,
+        el('div', { className: 'row mt-2' }, el('div', { className: 'col-12' }, detailsButton))
+    );
+    document.getElementById('selectedDetails').style.display = 'block';
+}
+
+// Clear node selection
+function clearNodeSelection() {
+    selectedNodeId = null;
+
+    // Hide hop depth controls
+    document.getElementById('hopDepthSection').style.display = 'none';
+    currentHopDepth = 1;
+    document.getElementById('hopDepthSelect').value = '1';
+
+    // Clear search result highlights
+    document.querySelectorAll('.search-result-item').forEach(item => {
+        item.classList.remove('selected');
+    });
+
+    // Clear node list selection
+    updateNodeListSelection();
+
+    // Hide selected details
+    document.getElementById('selectedDetails').style.display = 'none';
+
+    // Hide precision circle
+    if (precisionCircle) {
+        map.removeLayer(precisionCircle);
+        precisionCircle = null;
+    }
+
+    // Restore full map display
+    updateMapDisplay();
+}
+
+// Clear search results
+function clearSearchResults() {
+    document.getElementById('searchResults').replaceChildren();
+    searchResults = [];
+}
+
+// Update node list
+function updateNodeList() {
+    const container = document.getElementById('nodeList');
+    const nodeCount = document.getElementById('nodeCount');
+
+    nodeCount.textContent = nodeData.length;
+
+    if (nodeData.length === 0) {
+        setChildren(container,
+            el('div', { className: 'text-center text-muted py-4' }, el('small', null, 'No nodes found'))
+        );
+        return;
+    }
+
+    // Sort nodes by name
+    const sortedNodes = [...nodeData].sort((a, b) => a.display_name.localeCompare(b.display_name));
+
+    container.replaceChildren();
+    sortedNodes.forEach((node) => container.appendChild(buildNodeListItem(node, selectNodeFromList)));
+}
+
+// Select node from list
+function selectNodeFromList(nodeId) {
+    const node = nodeData.find(n => n.node_id === nodeId);
+    if (node) {
+        focusOnNode(node);
+        selectNode(node);
+    }
+}
+
+// Update node list selection
+function updateNodeListSelection() {
+    document.querySelectorAll('.node-list-item').forEach(item => {
+        const nodeId = parseInt(item.dataset.nodeId || '', 10);
+        item.classList.toggle('selected', nodeId === selectedNodeId);
+    });
+}
+
+// Update statistics
+function updateStats() {
+    document.getElementById('statsNodes').textContent = nodeData.length;
+    document.getElementById('statsWithLocation').textContent = nodeData.length;
+    document.getElementById('statsLinks').textContent = tracerouteLinkData.length + packetLinkData.length;
+    document.getElementById('statsLastUpdate').textContent = new Date().toLocaleTimeString();
+}
+
+// Show precision circle
+function showPrecisionCircle(node) {
+    // Remove existing circle
+    if (precisionCircle) {
+        map.removeLayer(precisionCircle);
+    }
+
+    // Use real GPS precision if available, otherwise fall back to age-based estimation
+    let radiusMeters = 10; // Default precision
+    let precisionSource = 'estimated';
+
+    if (node.precision_meters && node.precision_meters > 0) {
+        // Use actual GPS precision from the position packet
+        radiusMeters = node.precision_meters;
+        precisionSource = 'GPS reported';
+    } else {
+        // Fall back to age-based estimation
+        const ageHours = (Date.now() / 1000 - node.timestamp) / 3600;
+        if (ageHours > 168) { // > 1 week
+            radiusMeters = 500; // Very imprecise for very old data
+        } else if (ageHours > 24) { // > 1 day
+            radiusMeters = 100; // Less precise for old data
+        } else if (ageHours > 6) { // > 6 hours
+            radiusMeters = 30; // Medium precision
+        } else if (ageHours > 1) { // > 1 hour
+            radiusMeters = 15; // Good precision
+        }
+        precisionSource = 'age estimated';
+    }
+
+    // Create circle
+    precisionCircle = L.circle([node.latitude, node.longitude], {
+        color: '#007bff',
+        fillColor: '#007bff',
+        fillOpacity: 0.1,
+        radius: radiusMeters
+    }).addTo(map);
+
+    // No tooltip for precision circles per user request
+}
+
+// Helper functions
+function getAgeClass(ageHours) {
+    if (ageHours < 1) return 'age-fresh';
+    if (ageHours < 24) return 'age-recent';
+    return 'age-old';
+}
+
+function formatAge(ageHours) {
+    if (isNaN(ageHours) || ageHours < 0) {
+        return 'Unknown';
+    }
+    if (ageHours < 1) {
+        return `${Math.round(ageHours * 60)}m ago`;
+    } else if (ageHours < 24) {
+        return `${Math.round(ageHours)}h ago`;
+    } else {
+        return `${Math.round(ageHours / 24)}d ago`;
+    }
+}
+
+function getRoleColor(role) {
+    // Get CSS custom property values from the document
+    const computedStyle = getComputedStyle(document.documentElement);
+
+    switch (role) {
+        case 'CLIENT': return computedStyle.getPropertyValue('--bs-primary').trim(); // Blue
+        case 'CLIENT_MUTE': return computedStyle.getPropertyValue('--bs-secondary').trim(); // Gray
+        case 'CLIENT_BASE': return computedStyle.getPropertyValue('--bs-secondary').trim(); // Gray
+        case 'ROUTER': return computedStyle.getPropertyValue('--bs-success').trim(); // Green
+        case 'ROUTER_LATE': return computedStyle.getPropertyValue('--bs-success').trim(); // Green (same as ROUTER)
+        case 'REPEATER': return computedStyle.getPropertyValue('--bs-warning').trim(); // Yellow
+        case 'ROUTER_CLIENT': return computedStyle.getPropertyValue('--bs-info').trim(); // Teal
+        case 'SENSOR': return computedStyle.getPropertyValue('--bs-sensor').trim(); // Pink
+        default: return computedStyle.getPropertyValue('--bs-danger').trim(); // Red for unknown/null roles
+    }
+}
+
+function formatRole(role) {
+    if (!role || role === 'Unknown') return '?';
+    switch (role) {
+        case 'CLIENT': return 'C';
+        case 'CLIENT_MUTE': return 'CM';
+        case 'CLIENT_BASE': return 'CB';
+        case 'ROUTER': return 'R';
+        case 'ROUTER_LATE': return 'RL';
+        case 'REPEATER': return 'RP';
+        case 'ROUTER_CLIENT': return 'RC';
+        case 'SENSOR': return 'S';
+        default: return '?';
+    }
+}
+
+// Map control functions
+function fitMapToNodes() {
+    if (nodeMarkers.length === 0) {
+        return;
+    }
+
+    // Collect lat/lngs from markers
+    const latLngs = nodeMarkers.map(m => m.getLatLng());
+
+    // Include mainland Portugal, Madeira and the Azores in the visible bounds.
+    const bounds = L.latLngBounds(latLngs);
+
+    // Determine extra bottom padding on mobile when the sidebar is expanded
+    let paddingTopLeft = [20, 20];
+    let paddingBottomRight = [20, 20];
+
+    if (window.innerWidth <= 768) {
+        const sidebar = document.getElementById('sidebar');
+        if (sidebar) {
+            // Collapsed sidebar shows only a ~60px header, otherwise full 60vh
+            const sidebarHeight = sidebar.classList.contains('collapsed') ? 60 : sidebar.clientHeight || window.innerHeight * 0.6;
+            paddingBottomRight = [20, 20 + sidebarHeight];
+        }
+    }
+
+    // Skip zero-area bounds (single node, or all nodes at identical coordinates):
+    // fitBounds on them computes an infinite zoom and can crash ('Invalid LatLng (NaN, NaN)')
+    if (bounds.isValid() && !bounds.getNorthEast().equals(bounds.getSouthWest())) {
+        map.fitBounds(bounds, {
+            paddingTopLeft: paddingTopLeft,
+            paddingBottomRight: paddingBottomRight,
+        });
+    }
+}
+
+function toggleTracerouteLinks() {
+    showTracerouteLinks = !showTracerouteLinks;
+
+    // Clear existing traceroute polylines
+    tracerouteLinks.forEach(link => map.removeLayer(link));
+    tracerouteLinks = [];
+
+    if (selectedNodeId !== null) {
+        // When a node is selected, just redraw hop network respecting new visibility
+        drawHopNetwork();
+        return;
+    }
+
+    const btn = document.getElementById('linkToggleBtn'); // may be null on this page
+
+    if (showTracerouteLinks) {
+        drawTracerouteLinks();
+        if (btn) {
+            setChildren(btn, icon('bi bi-link-45deg'), textNode(' Hide Traceroute Links'));
+            btn.className = 'btn btn-sm btn-outline-info';
+        }
+    } else {
+        if (btn) {
+            setChildren(btn, icon('bi bi-link-45deg-off'), textNode(' Show Traceroute Links'));
+            btn.className = 'btn btn-sm btn-outline-secondary';
+        }
+    }
+}
+
+function togglePacketLinks() {
+    showPacketLinks = !showPacketLinks;
+
+    // Clear existing packet polylines
+    packetLinks.forEach(link => map.removeLayer(link));
+    packetLinks = [];
+
+    if (selectedNodeId !== null) {
+        drawHopNetwork();
+        return;
+    }
+
+    const btn = document.getElementById('packetLinkToggleBtn'); // may be null
+
+    if (showPacketLinks) {
+        drawPacketLinks();
+        if (btn) {
+            setChildren(btn, icon('bi bi-envelope-open'), textNode(' Show Packet Links'));
+            btn.className = 'btn btn-sm btn-outline-secondary';
+        }
+    } else {
+        if (btn) {
+            setChildren(btn, icon('bi bi-envelope-open'), textNode(' Show Packet Links'));
+            btn.className = 'btn btn-sm btn-outline-secondary';
+        }
+    }
+}
+
+// Draw traceroute links on the map
+function drawTracerouteLinks() {
+    drawTracerouteLinksFiltered(null);
+}
+
+// Draw traceroute links with optional filtering by node
+function drawTracerouteLinksFiltered(filterNodeId = null) {
+    // Clear existing traceroute polylines
+    tracerouteLinks.forEach(link => map.removeLayer(link));
+    tracerouteLinks = [];
+
+    const nodePositions = {};
+
+    // Build node position lookup
+    nodeData.forEach(node => {
+        nodePositions[node.node_id] = [node.latitude, node.longitude];
+    });
+
+    // Start with traceroute link data only
+    let linksToShow = tracerouteLinkData;
+    if (filterNodeId !== null) {
+        linksToShow = linksToShow.filter(link =>
+            link.from_node_id === filterNodeId ||
+            link.to_node_id === filterNodeId
+        );
+    }
+
+    linksToShow.forEach(link => {
+        const fromPos = nodePositions[link.from_node_id];
+        const toPos = nodePositions[link.to_node_id];
+
+        if (!fromPos || !toPos) {
+            return; // Skip if either node doesn't have position
         }
 
-        // Restore original data for other operations
-        nodeData = originalNodeData;
+        // Determine link color and style based on success rate and SNR
+        let linkColor = '#999999';
+        let linkWeight = 2;
+        let linkOpacity = 0.6;
+
+        // If filtering by node, highlight the selected node's links
+        if (filterNodeId !== null) {
+            linkWeight = 3; // Make filtered links thicker
+            linkOpacity = 0.9; // Make them more opaque
+        }
+
+        if (link.success_rate >= 80) {
+            linkColor = '#28a745'; // Green for high success
+        } else if (link.success_rate >= 50) {
+            linkColor = '#ffc107'; // Yellow for medium success
+        } else {
+            linkColor = '#dc3545'; // Red for low success
+        }
+
+        // Create the line
+        const line = L.polyline([fromPos, toPos], {
+            color: linkColor,
+            weight: linkWeight,
+            opacity: linkOpacity,
+            dashArray: link.success_rate < 50 ? '5, 5' : null // Dashed for unreliable links
+        });
+
+        // Add popup with link information
+        const popupContent = createLinkPopupContent(link);
+        line.bindPopup(popupContent);
+
+        line.addTo(map);
+        tracerouteLinks.push(line);
+    });
+}
+
+// Draw only links connected to a specific node
+function drawFilteredTracerouteLinks(nodeId) {
+    drawTracerouteLinksFiltered(nodeId);
+}
+
+// Draw packet links on the map
+function drawPacketLinks() {
+    drawPacketLinksFiltered(null);
+}
+
+// Draw packet links with optional filtering by node
+function drawPacketLinksFiltered(filterNodeId = null) {
+    // Clear existing packet polylines
+    packetLinks.forEach(link => map.removeLayer(link));
+    packetLinks = [];
+
+    const nodePositions = {};
+
+    // Build node position lookup
+    nodeData.forEach(node => {
+        nodePositions[node.node_id] = [node.latitude, node.longitude];
+    });
+
+    // Start with packet link data only
+    let linksToShow = packetLinkData;
+    if (filterNodeId !== null) {
+        linksToShow = linksToShow.filter(link =>
+            link.from_node_id === filterNodeId ||
+            link.to_node_id === filterNodeId
+        );
     }
 
-    // ==================== Line of Sight Analysis ====================
+    linksToShow.forEach(link => {
+        const fromPos = nodePositions[link.from_node_id];
+        const toPos = nodePositions[link.to_node_id];
 
-    // Show line of sight analysis for a link between two nodes (redirects to new page)
-    function showLineOfSight(fromNodeId, toNodeId) {
-        window.open(`/line-of-sight?from=${fromNodeId}&to=${toNodeId}`, '_blank');
+        if (!fromPos || !toPos) {
+            return; // Skip if either node doesn't have position
+        }
+
+        // Determine link color and style based on success rate and SNR
+        let linkColor = '#999999';
+        let linkWeight = 2;
+        let linkOpacity = 0.6;
+
+        // If filtering by node, highlight the selected node's links
+        if (filterNodeId !== null) {
+            linkWeight = 3; // Make filtered links thicker
+            linkOpacity = 0.9; // Make them more opaque
+        }
+
+        if (link.success_rate >= 80) {
+            linkColor = '#28a745'; // Green for high success
+        } else if (link.success_rate >= 50) {
+            linkColor = '#ffc107'; // Yellow for medium success
+        } else {
+            linkColor = '#dc3545'; // Red for low success
+        }
+
+        // Packet links get dashed style to visually distinguish
+        const isPacket = link.link_type === 'packet';
+
+        const line = L.polyline([fromPos, toPos], {
+            color: linkColor,
+            weight: linkWeight,
+            opacity: linkOpacity,
+            dashArray: isPacket ? '3, 6' : (link.success_rate < 50 ? '5, 5' : null)
+        });
+
+        // Add popup with link information
+        const popupContent = createLinkPopupContent(link);
+        line.bindPopup(popupContent);
+
+        line.addTo(map);
+        packetLinks.push(line);
+    });
+}
+
+// Draw only links connected to a specific node
+function drawFilteredPacketLinks(nodeId) {
+    drawPacketLinksFiltered(nodeId);
+}
+
+// Create popup content for traceroute links
+function createLinkPopupContent(link) {
+    const fromNode = nodeData.find(n => n.node_id === link.from_node_id);
+    const toNode = nodeData.find(n => n.node_id === link.to_node_id);
+
+    const fromName = fromNode ? fromNode.display_name : `!${link.from_node_id.toString(16).padStart(8, '0')}`;
+    const toName = toNode ? toNode.display_name : `!${link.to_node_id.toString(16).padStart(8, '0')}`;
+
+    let qualityClass = 'text-success';
+    if (link.success_rate < 50) qualityClass = 'text-danger';
+    else if (link.success_rate < 80) qualityClass = 'text-warning';
+
+    // Format timestamp using timezone preference
+    const formattedTime = (typeof formatTimestamp === 'function' && link.last_seen)
+        ? formatTimestamp(link.last_seen)
+        : (link.last_seen_str || 'Unknown');
+
+    // Check if both nodes have locations for line-of-sight analysis
+    const hasLocations = fromNode && toNode &&
+                         fromNode.latitude && fromNode.longitude &&
+                         toNode.latitude && toNode.longitude;
+
+    const historyButton = el('button', { className: 'btn btn-sm btn-primary', type: 'button' }, 'View History');
+    historyButton.addEventListener('click', () => showTracerouteHistory(link.from_node_id, link.to_node_id));
+
+    const losButton = hasLocations
+        ? el('button', { className: 'btn btn-sm btn-success', type: 'button' }, icon('bi bi-bezier'), textNode(' Line of Sight'))
+        : null;
+    if (losButton) {
+        losButton.addEventListener('click', () => showLineOfSight(link.from_node_id, link.to_node_id));
     }
+
+    return el('div', { className: 'traceroute-link-info' },
+        el('div', { className: 'fw-bold mb-2' }, link.link_type === 'packet' ? 'Direct Packet Link' : 'Traceroute RF Hop'),
+        el('div', null, el('strong', null, 'From:'), textNode(` ${fromName}`)),
+        el('div', null, el('strong', null, 'To:'), textNode(` ${toName}`)),
+        el('div', null, el('strong', null, 'Success Rate:'), textNode(' '), el('span', { className: qualityClass }, `${link.success_rate.toFixed(1)}%`)),
+        el('div', null, el('strong', null, 'Attempts:'), textNode(` ${link.total_hops_seen}`)),
+        el('div', null, el('strong', null, 'Last Seen:'), textNode(` ${formattedTime}`)),
+        link.avg_snr ? el('div', null, el('strong', null, 'Avg SNR:'), textNode(` ${link.avg_snr.toFixed(1)} dB`)) : null,
+        link.avg_rssi ? el('div', null, el('strong', null, 'Avg RSSI:'), textNode(` ${link.avg_rssi.toFixed(0)} dBm`)) : null,
+        el('div', { className: 'mt-2 d-flex gap-1' }, historyButton, losButton)
+    );
+}
+
+// Show detailed traceroute history between two nodes
+function showTracerouteHistory(fromNodeId, toNodeId) {
+    let url;
+    if (window.URLFilterManager) {
+        const urlManager = new URLFilterManager();
+        url = urlManager.createFilteredURL('/traceroute-hops', {
+            from_node: fromNodeId,
+            to_node: toNodeId
+        });
+    } else {
+        // Fallback if URL filter manager is not available
+        url = `/traceroute-hops?from_node=${fromNodeId}&to_node=${toNodeId}`;
+    }
+    window.open(url, '_blank');
+}
+
+// View node details
+function viewNodeDetails(nodeId) {
+    window.open(`/node/${nodeId}`, '_blank');
+}
+
+// Refresh map
+function refreshMap() {
+    loadNodeLocations();
+}
+
+// Loading/error functions
+function showLoading() {
+    document.getElementById('mapLoading').style.display = 'flex';
+    document.getElementById('map').style.opacity = '0.5';
+    document.getElementById('mapError').style.display = 'none';
+}
+
+function hideLoading() {
+    document.getElementById('mapLoading').style.display = 'none';
+    document.getElementById('map').style.opacity = '1';
+}
+
+function showError(message) {
+    document.getElementById('mapLoading').style.display = 'none';
+    document.getElementById('map').style.opacity = '0.5';
+    const errorDiv = document.getElementById('mapError');
+    errorDiv.style.display = 'flex';
+    errorDiv.querySelector('p').textContent = message;
+}
+
+// Handle window resize
+window.addEventListener('resize', function() {
+    if (map) {
+        setTimeout(() => {
+            map.invalidateSize();
+            fitMapToNodes();
+        }, 100);
+    }
+});
+
+// Compute nodes within given hop depth using allLinkData
+function computeNodesWithinHops(startNodeId, maxHops) {
+    const visited = new Set([startNodeId]);
+    let frontier = [startNodeId];
+    let hops = 0;
+    while (frontier.length > 0 && hops < maxHops) {
+        const nextFrontier = [];
+        frontier.forEach(nodeId => {
+            allLinkData.forEach(link => {
+                if (link.from_node_id === nodeId && !visited.has(link.to_node_id)) {
+                    visited.add(link.to_node_id);
+                    nextFrontier.push(link.to_node_id);
+                } else if (link.to_node_id === nodeId && !visited.has(link.from_node_id)) {
+                    visited.add(link.from_node_id);
+                    nextFrontier.push(link.from_node_id);
+                }
+            });
+        });
+        frontier = nextFrontier;
+        hops += 1;
+    }
+    return visited;
+}
+
+// Draw network limited by hop depth around the selected node
+function drawHopNetwork(skipFit = false) {
+    if (selectedNodeId === null) {
+        return;
+    }
+
+    // Determine visible nodes
+    const visibleNodesSet = (currentHopDepth >= 999) ? new Set(nodeData.map(n => n.node_id)) : computeNodesWithinHops(selectedNodeId, currentHopDepth);
+    visibleNodesSet.add(selectedNodeId); // ensure selected node visible
+
+    // Backup full dataset
+    const originalNodeData = [...nodeData];
+
+    // Filter nodes for display
+    nodeData = originalNodeData.filter(n => visibleNodesSet.has(n.node_id));
+
+    // Re-render markers and links
+    markerClusterGroup.clearLayers();
+    nodeMarkers = [];
+
+    // Clear existing links
+    tracerouteLinks.forEach(l => map.removeLayer(l));
+    tracerouteLinks = [];
+    packetLinks.forEach(l => map.removeLayer(l));
+    packetLinks = [];
+
+    // Add markers
+    nodeData.forEach(addNodeMarker);
+
+    // Draw links restricted to visible nodes
+    if (showTracerouteLinks) {
+        if (currentHopDepth === 1) {
+            drawFilteredTracerouteLinks(selectedNodeId);
+        } else {
+            drawTracerouteLinks();
+        }
+    }
+    if (showPacketLinks) {
+        if (currentHopDepth === 1) {
+            drawFilteredPacketLinks(selectedNodeId);
+        } else {
+            drawPacketLinks();
+        }
+    }
+
+    // Update node list display & stats
+    displayNodeList(nodeData, false);
+    updateStats();
+
+    // Refit map unless caller requested otherwise
+    if (!skipFit) {
+        fitMapToNodes();
+    }
+
+    // Restore original data for other operations
+    nodeData = originalNodeData;
+}
+
+// ==================== Line of Sight Analysis ====================
+
+// Show line of sight analysis for a link between two nodes (redirects to new page)
+function showLineOfSight(fromNodeId, toNodeId) {
+    window.open(`/line-of-sight?from=${fromNodeId}&to=${toNodeId}`, '_blank');
+}
 
 </script>
 {% endblock %}

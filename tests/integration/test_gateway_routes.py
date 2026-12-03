@@ -14,7 +14,10 @@ class TestGatewayComparisonRoutes:
         response = client.get("/gateway/compare")
         assert response.status_code == 200
         assert "Comparação de Gateways".encode() in response.data
-        assert "Selecione dois gateways acima para iniciar a comparação".encode() in response.data
+        assert (
+            "Selecione dois gateways acima para iniciar a comparação".encode()
+            in response.data
+        )
 
     def test_gateway_compare_with_valid_gateways(self, client):
         """Test gateway comparison with valid gateway selection."""
