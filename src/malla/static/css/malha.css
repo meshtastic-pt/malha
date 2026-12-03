@@ -103,3 +103,30 @@
   outline: 2px solid #102b1c;
   outline-offset: 2px;
 }
+
+/* Give capture status its own surface so it stays visible on the navbar. */
+.app-navbar .capture-health {
+  color: #102b1c;
+  background: #fff;
+  border: 1px solid #25764b;
+  border-radius: var(--bs-border-radius);
+  min-height: 32px;
+  padding: 0.25rem 0.5rem;
+  gap: 0.45rem;
+  white-space: nowrap;
+}
+.app-navbar #captureHealthText {
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+.app-navbar .capture-health .capture-health-dot {
+  flex-shrink: 0;
+  background: #25764b;
+  box-shadow: none;
+}
+.app-navbar .capture-health[data-state="warn"] .capture-health-dot {
+  background: #946000;
+}
+.app-navbar .capture-health[data-state="stale"] .capture-health-dot {
+  background: #b42318;
+}
