@@ -540,17 +540,17 @@ def get_node_reach(node_id: int, days: int = DEFAULT_WINDOW_DAYS) -> dict[str, A
 
 
 def _relative_time(epoch: float | None) -> str:
-    """Compact relative label for a unix timestamp ('3m ago', '2h ago')."""
+    """Compact relative label for a unix timestamp ('há 3 min', 'há 2 h')."""
     if not epoch:
-        return "never"
+        return "nunca"
     delta = time.time() - epoch
     if delta < 60:
-        return "just now"
+        return "agora mesmo"
     if delta < 3600:
-        return f"{int(delta // 60)}m ago"
+        return f"há {int(delta // 60)} min"
     if delta < 86400:
-        return f"{int(delta // 3600)}h ago"
-    return f"{int(delta // 86400)}d ago"
+        return f"há {int(delta // 3600)} h"
+    return f"há {int(delta // 86400)} d"
 
 
 def _resolve_gateway_names(cur, gateway_ids: list[str]) -> dict[str, tuple[str, str]]:

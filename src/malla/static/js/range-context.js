@@ -22,9 +22,9 @@
 
     var PRESETS = ["15m", "1h", "6h", "24h", "7d", "30d", "all"];
     var LABELS = {
-        "15m": "Last 15 minutes", "1h": "Last hour", "6h": "Last 6 hours",
-        "24h": "Last 24 hours", "7d": "Last 7 days", "30d": "Last 30 days",
-        "all": "All time", "custom": "Custom range",
+        "15m": "Últimos 15 minutos", "1h": "Última hora", "6h": "Últimas 6 horas",
+        "24h": "Últimas 24 horas", "7d": "Últimos 7 dias", "30d": "Últimos 30 dias",
+        "all": "Todo o histórico", "custom": "Período personalizado",
     };
     var SECONDS = { "15m": 900, "1h": 3600, "6h": 21600, "24h": 86400, "7d": 604800, "30d": 2592000 };
     var STORAGE_KEY = "malla.range";
@@ -164,18 +164,18 @@
             bar.className = "navbar-nav flex-row align-items-center gap-1 ms-lg-2";
             bar.innerHTML =
                 '<div class="dropdown">' +
-                '  <button id="globalRangeButton" class="btn btn-outline-secondary btn-sm dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true" title="Global time range" aria-label="Global time range">' +
+                '  <button id="globalRangeButton" class="btn btn-outline-secondary btn-sm dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true" title="Período global" aria-label="Período global">' +
                 '    <i class="bi bi-clock-history" aria-hidden="true"></i><span id="globalRangeLabel" class="ms-1 d-none d-xl-inline">7d</span>' +
                 "  </button>" +
                 '  <div class="dropdown-menu dropdown-menu-end p-2" style="min-width: 230px" aria-labelledby="globalRangeButton">' +
                 '    <div id="globalRangePresets" class="d-grid gap-1"></div>' +
                 '    <hr class="dropdown-divider">' +
                 '    <form id="globalRangeCustom" class="px-1 pb-1">' +
-                '      <label class="form-label small mb-1" for="grcSince">Custom from</label>' +
+                '      <label class="form-label small mb-1" for="grcSince">Desde</label>' +
                 '      <input type="datetime-local" class="form-control form-control-sm mb-2" id="grcSince">' +
-                '      <label class="form-label small mb-1" for="grcUntil">Until (optional)</label>' +
+                '      <label class="form-label small mb-1" for="grcUntil">Até (opcional)</label>' +
                 '      <input type="datetime-local" class="form-control form-control-sm mb-2" id="grcUntil">' +
-                '      <button type="button" id="globalRangeApply" class="btn btn-sm btn-primary w-100">Apply</button>' +
+                '      <button type="button" id="globalRangeApply" class="btn btn-sm btn-primary w-100">Aplicar</button>' +
                 "    </form>" +
                 "  </div>" +
                 "</div>";
@@ -233,8 +233,8 @@
         chip = document.createElement("span");
         chip.id = "globalRangeOverride";
         chip.className = "badge text-bg-warning ms-1 d-none";
-        chip.title = "This page is showing a locally overridden time range";
-        chip.textContent = "overridden";
+        chip.title = "Esta página está a usar um período definido nos filtros locais";
+        chip.textContent = "período local";
         var btn = bar.querySelector("#globalRangeButton");
         btn.parentNode.insertBefore(chip, btn.nextSibling);
         return chip;
@@ -247,9 +247,9 @@
         var btn = document.getElementById("globalRangeButton");
         if (!btn) return;
         var cur = get();
-        var text = cur.key === "custom" ? "custom" : cur.key;
+        var text = cur.key === "custom" ? "personalizado" : cur.key === "all" ? "tudo" : cur.key;
         if (label) label.textContent = text;
-        if (btn) btn.setAttribute("title", "Global time range: " + (LABELS[cur.key] || cur.key));
+        if (btn) btn.setAttribute("title", "Período global: " + (LABELS[cur.key] || cur.key));
         document.querySelectorAll(".global-range-item").forEach(function (b) {
             var active = b.dataset.key === (cur.overridden ? "custom" : cur.key);
             b.classList.toggle("active", active);
@@ -356,8 +356,8 @@
         label: function (key) { return LABELS[key] || key; },
         describe: function () {
             const r = get();
-            if (r.key === "custom") return "Custom range";
-            if (r.key === "all") return r.capped ? "All time (last " + retentionHours + "h)" : "All time";
+            if (r.key === "custom") return "Período personalizado";
+            if (r.key === "all") return r.capped ? "Todo o histórico (últimas " + retentionHours + "h)" : "Todo o histórico";
             return LABELS[r.key] || r.key;
         },
     };

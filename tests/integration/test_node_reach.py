@@ -15,14 +15,14 @@ class TestNodeReachRoute:
 
         assert response.status_code == 200
         body = response.data
-        assert b"Node reach" in body
+        assert b"Alcance do node" in body
         assert b"Test Gateway Alpha" in body
-        assert b"Who hears this node" in body
-        assert b"Reach over time" in body
+        assert b"Quem recebe este node" in body
+        assert b"Alcance ao longo do tempo" in body
         assert b"reachTimeline" in body
         # Gateway rows list the fixture gateways and link back to their packets.
         assert b"!11110001" in body
-        assert b"Audience distribution" in body
+        assert "Distribuição dos recetores".encode() in body
         assert b"/packets?from_node=" in body
 
     @pytest.mark.integration
@@ -37,8 +37,8 @@ class TestNodeReachRoute:
         response = client.get(f"/node/{SILENT_NODE}/reach")
 
         assert response.status_code == 200
-        assert b"No reachable transmissions" in response.data
-        assert b"Who hears this node" not in response.data
+        assert "Sem transmissões deste node".encode() in response.data
+        assert b"Quem recebe este node" not in response.data
         # Global time-range wiring still mounts on empty reports so users can
         # widen the window from the navbar.
         assert b"window.MallaRange" in response.data
@@ -64,7 +64,7 @@ class TestNodeReachRoute:
         response = client.get(f"/node/{REACH_NODE}/reach{query}")
 
         assert response.status_code == 200
-        assert b"Node reach" in response.data
+        assert b"Alcance do node" in response.data
 
     @pytest.mark.integration
     def test_reach_page_unknown_node(self, client):

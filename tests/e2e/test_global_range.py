@@ -46,7 +46,7 @@ class TestGlobalRange:
         page.wait_for_selector(".modern-table tbody tr", timeout=15000)
 
         _nav_button(page).click()
-        page.get_by_role("button", name="Last 24 hours").click()
+        page.get_by_role("button", name="Últimas 24 horas").click()
         page.wait_for_function(
             "() => location.search.includes('range=24h')", timeout=15000
         )
@@ -64,7 +64,7 @@ class TestGlobalRange:
         page.goto(f"{test_server_url}/?range=7d")
         page.wait_for_selector("#timelineRangeButtons", timeout=10000)
         _nav_button(page).click()
-        page.get_by_role("button", name="Last 24 hours").click()
+        page.get_by_role("button", name="Últimas 24 horas").click()
         page.wait_for_timeout(600)
         active = page.locator("#timelineRangeButtons button.active")
         assert active.get_attribute("data-range") == "24h"
@@ -87,7 +87,7 @@ class TestGlobalRange:
     def test_range_persists_across_pages(self, page: Page, test_server_url: str):
         page.goto(f"{test_server_url}/packets")
         _nav_button(page).click()
-        page.get_by_role("button", name="Last 6 hours").click()
+        page.get_by_role("button", name="Últimas 6 horas").click()
         page.wait_for_timeout(300)
 
         page.goto(f"{test_server_url}/traceroute")
@@ -119,17 +119,17 @@ class TestRangePageIntegration:
         page.goto(f"{test_server_url}/map")
         page.wait_for_selector("#mapWindowChip", timeout=10000)
         _nav_button(page).click()
-        page.get_by_role("button", name="Last 7 days").click()
+        page.get_by_role("button", name="Últimos 7 dias").click()
         page.wait_for_timeout(700)
         chip = page.locator("#mapWindowChip")
         assert chip.get_attribute("data-window-key") == "7d"
-        assert "7 days" in (chip.inner_text() or "")
+        assert "7 dias" in (chip.inner_text() or "")
 
     def test_graph_window_follows_global_range(self, page: Page, test_server_url: str):
         page.goto(f"{test_server_url}/traceroute-graph")
         page.wait_for_selector("#hours", timeout=10000)
         _nav_button(page).click()
-        page.get_by_role("button", name="Last hour").click()
+        page.get_by_role("button", name="Última hora").click()
         page.wait_for_timeout(700)
         assert page.locator("#hours").input_value() == "1"
 

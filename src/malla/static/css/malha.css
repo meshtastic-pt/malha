@@ -84,3 +84,22 @@
   color: #fff;
 }
 [data-bs-theme=dark] .app-navbar .nav-control { color: #fff; }
+
+/* Keep the period control readable against the green navbar in both themes. */
+.app-navbar #globalRangeButton {
+  --bs-btn-color: #102b1c;
+  --bs-btn-bg: #fff;
+  --bs-btn-border-color: #25764b;
+  --bs-btn-hover-color: #102b1c;
+  --bs-btn-hover-bg: #e4f5eb;
+  --bs-btn-hover-border-color: #102b1c;
+  --bs-btn-active-color: #102b1c;
+  --bs-btn-active-bg: #d9f3e5;
+  --bs-btn-active-border-color: #102b1c;
+  --bs-btn-focus-shadow-rgb: 16, 43, 28;
+  font-weight: 600;
+}
+.app-navbar #globalRangeButton:focus-visible {
+  outline: 2px solid #102b1c;
+  outline-offset: 2px;
+}

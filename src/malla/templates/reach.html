@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% from "macros.html" import node_link %}
 
-{% block title %}Reach — {{ node.node_name }}{% endblock %}
+{% block title %}Alcance — {{ node.node_name }}{% endblock %}
 
 {% block extra_css %}
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
@@ -63,18 +63,18 @@
     <div class="node-hero">
     <nav aria-label="breadcrumb">
         <ol class="breadcrumb small mb-2">
-            <li class="breadcrumb-item"><a href="/">Home</a></li>
+            <li class="breadcrumb-item"><a href="/">Início</a></li>
             <li class="breadcrumb-item"><a href="/nodes">Nodes</a></li>
             <li class="breadcrumb-item"><a href="{{ url_for('node.node_detail', node_id=node.node_id) }}">{{ node.node_name }}</a></li>
-            <li class="breadcrumb-item active" aria-current="page">Reach</li>
+            <li class="breadcrumb-item active" aria-current="page">Alcance</li>
         </ol>
     </nav>
     <div class="d-flex flex-wrap align-items-center justify-content-between gap-3">
         <h1 class="hero-title mb-0">
             <span class="stat-icon position-static" aria-hidden="true"><i class="bi bi-broadcast-pin"></i></span>
-            Node reach — {{ node.node_name }}
+            Alcance do node — {{ node.node_name }}
         </h1>
-        <div class="btn-group btn-group-sm" role="group" aria-label="Window">
+        <div class="btn-group btn-group-sm" role="group" aria-label="Período">
         {% set max_days = reach.retention_days or 30 %}
         {% for d in (1, 7, 14, 30) %}
         {% if d <= max_days %}
@@ -84,39 +84,39 @@
         {% endfor %}
         </div>
     </div>
-<p class="text-secondary small">Each transmitted packet is counted by how many different gateways heard it. The thresholds on this page are derived from this node's own reach distribution (quartiles), so they adapt to how well the node is heard.</p>
+<p class="text-secondary small">Para cada pacote transmitido, conta-se quantos gateways diferentes o receberam. Os limiares desta página baseiam-se na distribuição de alcance do próprio node (quartis), adaptando-se à sua receção na rede.</p>
     </div>
 
 {% if reach.total_packets == 0 %}
-<div class="alert alert-secondary">No reachable transmissions from this node in the last {{ reach.window_days }} days.</div>
+<div class="alert alert-secondary">Sem transmissões deste node recebidas por gateways nos últimos {{ reach.window_days }} dias.</div>
 {% else %}
 
 <div class="row g-3 mb-4">
     <div class="col-6 col-md-3">
         <div class="stat-tile h-100">
             <span class="stat-icon" aria-hidden="true"><i class="bi bi-envelope-paper"></i></span>
-            <div class="stat-label">Packets analysed</div>
+            <div class="stat-label">Pacotes analisados</div>
             <div class="stat-value">{{ reach.total_packets }}</div>
         </div>
     </div>
     <div class="col-6 col-md-3">
         <div class="stat-tile h-100">
             <span class="stat-icon" aria-hidden="true"><i class="bi bi-router"></i></span>
-            <div class="stat-label">Distinct gateways</div>
+            <div class="stat-label">Gateways distintos</div>
             <div class="stat-value">{{ reach.unique_gateways }}</div>
         </div>
     </div>
     <div class="col-6 col-md-3">
         <div class="stat-tile h-100">
             <span class="stat-icon" aria-hidden="true"><i class="bi bi-reception-4"></i></span>
-            <div class="stat-label">Median audience / packet</div>
+            <div class="stat-label">Mediana de gateways por pacote</div>
             <div class="stat-value">{{ reach.median_reach }}<span class="stat-hint d-inline ms-1">gw</span></div>
         </div>
     </div>
     <div class="col-6 col-md-3">
         <div class="stat-tile h-100">
             <span class="stat-icon" aria-hidden="true"><i class="bi bi-people"></i></span>
-            <div class="stat-label">Heard by ≥ {{ reach.robust_threshold }} gw (Q1)</div>
+            <div class="stat-label">Recebidos por ≥ {{ reach.robust_threshold }} gw (Q1)</div>
             <div class="stat-value">{{ reach.robust_pct }}%</div>
         </div>
     </div>
@@ -126,14 +126,14 @@
     <div class="col-6 col-md-3">
         <div class="stat-tile h-100">
             <span class="stat-icon" aria-hidden="true"><i class="bi bi-graph-up-arrow"></i></span>
-            <div class="stat-label">Best day (median)</div>
+            <div class="stat-label">Melhor dia (mediana)</div>
             <div class="stat-value">{{ reach.best_day.median_reach|int }}<span class="stat-hint d-inline ms-1">gw</span></div>
         </div>
     </div>
     <div class="col-6 col-md-3">
         <div class="stat-tile h-100">
             <span class="stat-icon" aria-hidden="true"><i class="bi bi-graph-down-arrow"></i></span>
-            <div class="stat-label">Worst day (median)</div>
+            <div class="stat-label">Pior dia (mediana)</div>
             <div class="stat-value">{{ reach.worst_day.median_reach|int }}<span class="stat-hint d-inline ms-1">gw</span></div>
         </div>
     </div>
@@ -141,7 +141,7 @@
     <div class="col-6 col-md-3">
         <div class="stat-tile h-100">
             <span class="stat-icon" aria-hidden="true"><i class="bi bi-broadcast-pin"></i></span>
-            <div class="stat-label">Direct receptions (0–1 hop)</div>
+            <div class="stat-label">Receções diretas (0–1 salto)</div>
             <div class="stat-value">{{ direct_pct }}%</div>
         </div>
     </div>
@@ -149,27 +149,27 @@
     <div class="col-6 col-md-3">
         <div class="stat-tile h-100">
             <span class="stat-icon" aria-hidden="true"><i class="bi bi-geo-alt"></i></span>
-            <div class="stat-label">Listeners with known distance</div>
-            <div class="stat-value">{{ (reach.gateways | length - without_dist) }}<span class="stat-hint d-inline ms-1">of {{ reach.gateways | length }}</span></div>
+            <div class="stat-label">Recetores com distância conhecida</div>
+            <div class="stat-value">{{ (reach.gateways | length - without_dist) }}<span class="stat-hint d-inline ms-1">de {{ reach.gateways | length }}</span></div>
         </div>
     </div>
 </div>
     <div class="card mb-4">
 
-    <div class="card-header"><h2 class="h5 mb-0"><i class="bi bi-people"></i> Who hears this node <span class="badge bg-secondary">{{ reach.gateways | length }}</span></h2></div>
+    <div class="card-header"><h2 class="h5 mb-0"><i class="bi bi-people"></i> Quem recebe este node <span class="badge bg-secondary">{{ reach.gateways | length }}</span></h2></div>
     <div class="card-body">
-    <p class="text-secondary small">Every gateway that heard this node, by share of packets heard, with average hop depth and signal quality. Hover a name for node details; click the packet count to open those packets filtered by this sender and gateway.</p>
+    <p class="text-secondary small">Todos os gateways que receberam este node, por percentagem de pacotes recebidos, com o número médio de saltos e a qualidade do sinal. Passe o cursor sobre um nome para ver os detalhes do node; clique na contagem de pacotes para os consultar com os filtros deste emissor e gateway.</p>
         <div class="gw-scroll">
         <table class="table table-sm gw-table" id="gwTable">
             <thead><tr>
                 <th data-sort="name">Gateway</th>
-                <th data-sort="pct" data-dir="desc">Heard</th>
+                <th data-sort="pct" data-dir="desc">Recebidos</th>
                 <th></th>
-                <th data-sort="distance_km">Dist</th>
-                <th data-sort="avg_hops">Hops</th>
-                <th title="Likely last-hop relay: nodes this gateway receives directly whose node-id last byte matches the relay byte on these packets">Relay?</th>
+                <th data-sort="distance_km">Distância</th>
+                <th data-sort="avg_hops">Saltos</th>
+                <th title="Retransmissor provável do último salto: nodes recebidos diretamente por este gateway cujo último byte do identificador corresponde ao byte de retransmissão destes pacotes">Retransmissor?</th>
                 <th data-sort="avg_snr" class="col-snr">SNR</th>
-                <th data-sort="last_heard" class="col-last">Last</th>
+                <th data-sort="last_heard" class="col-last">Última receção</th>
             </tr></thead>
             <tbody>
                 {% for gw in reach.gateways %}
@@ -180,7 +180,7 @@
                     <td>{{ node_link(gw.gateway_id, node_name=gw.name) }}</td>
                     <td class="reach-mono text-nowrap">
                         <a href="/packets?from_node={{ node.node_id }}&gateway_id={{ gw.gateway_id }}"
-                           class="text-decoration-none" title="Packets from {{ node.node_name }} heard by this gateway">
+                           class="text-decoration-none" title="Pacotes de {{ node.node_name }} recebidos por este gateway">
                             {{ gw.pct }}% <span class="text-secondary">({{ gw.heard }})</span>
                         </a>
                     </td>
@@ -189,7 +189,7 @@
                     <td class="reach-mono">{{ gw.avg_hops if gw.avg_hops is not none else '—' }}</td>
                     <td class="small">
                         {% if gw.relay_candidates %}
-                            {%- for c in gw.relay_candidates %}{% if not loop.first %}, {% endif %}<a href="/node/{{ c.node_id }}" class="text-decoration-none" title="{{ c.node_name }} ({{ c.obs }} packet{{ 's' if c.obs != 1 }} via this relay byte)">{{ c.short_name }}</a>{% endfor -%}
+                            {%- for c in gw.relay_candidates %}{% if not loop.first %}, {% endif %}<a href="/node/{{ c.node_id }}" class="text-decoration-none" title="{{ c.node_name }} ({{ c.obs }} pacote{{ 's' if c.obs != 1 }} com este byte de retransmissão)">{{ c.short_name }}</a>{% endfor -%}
                         {% else %}—{% endif %}
                     </td>
                     <td class="reach-mono col-snr">{{ (gw.avg_snr ~ ' dB') if gw.avg_snr is not none else '—' }}</td>
@@ -206,9 +206,9 @@
 {% if has_map %}
 <div class="card mb-4" id="reachMapCard" style="position: relative;">
 
-    <div class="card-header"><h2 class="h5 mb-0"><i class="bi bi-map"></i> Reach map</h2></div>
+    <div class="card-header"><h2 class="h5 mb-0"><i class="bi bi-map"></i> Mapa de alcance</h2></div>
     <div class="card-body">
-    <p class="text-secondary small">Bubble size: share of this node's packets the gateway hears. Colour: hop depth (green = direct, red = deep). Faint lines: gateway to its likely relay, coloured by the same scale.</p>
+    <p class="text-secondary small">Tamanho dos círculos: percentagem de pacotes deste node recebidos pelo gateway. Cor: número de saltos (verde = direto, vermelho = mais saltos). Linhas ténues: ligação entre o gateway e o seu provável retransmissor, com a mesma escala de cores.</p>
     <div id="reachMap"></div>
     </div>
 
@@ -217,9 +217,9 @@
 
 <div class="card mb-4">
 
-    <div class="card-header"><h2 class="h5 mb-0"><i class="bi bi-graph-up"></i> Reach over time</h2></div>
+    <div class="card-header"><h2 class="h5 mb-0"><i class="bi bi-graph-up"></i> Alcance ao longo do tempo</h2></div>
     <div class="card-body">
-    <p class="text-secondary small">Bars: median gateways per packet that day. Lines: % of packets heard by at least this node's Q1 ({{ reach.robust_threshold }} gw) and Q3 ({{ reach.wide_threshold }} gw) audience.</p>
+    <p class="text-secondary small">Barras: mediana de gateways por pacote em cada dia. Linhas: percentagem de pacotes recebidos por, pelo menos, o número de gateways correspondente ao Q1 ({{ reach.robust_threshold }} gw) e ao Q3 ({{ reach.wide_threshold }} gw) deste node.</p>
     <div id="reachTimeline" style="height: 300px;"></div>
     </div>
 </div>
@@ -227,18 +227,18 @@
 <div class="reach-grid">
     <div class="card mb-4">
 
-    <div class="card-header"><h2 class="h5 mb-0"><i class="bi bi-bar-chart"></i> Audience distribution</h2></div>
+    <div class="card-header"><h2 class="h5 mb-0"><i class="bi bi-bar-chart"></i> Distribuição dos recetores</h2></div>
     <div class="card-body">
-    <p class="text-secondary small">How many packets were heard by exactly N gateways. The shape tells whether reach is consistent (tight peak) or erratic (long flat tail).</p>
+    <p class="text-secondary small">Número de pacotes recebidos por exatamente N gateways. A forma da distribuição indica se o alcance é consistente (pico concentrado) ou irregular (cauda longa e achatada).</p>
         <div id="reachHistogram" style="height: 240px;"></div>
         </div>
     </div>
 
     <div class="card mb-4">
 
-    <div class="card-header"><h2 class="h5 mb-0"><i class="bi bi-pie-chart"></i> Audience concentration</h2></div>
+    <div class="card-header"><h2 class="h5 mb-0"><i class="bi bi-pie-chart"></i> Concentração dos recetores</h2></div>
     <div class="card-body">
-    <p class="text-secondary small">Share of all gateway receptions explained by the top-N gateways. A steep curve means your reach depends on few listeners; a flat curve means broad redundancy.</p>
+    <p class="text-secondary small">Percentagem de todas as receções atribuída aos N gateways com mais receções. Uma curva acentuada indica dependência de poucos recetores; uma curva mais plana indica maior redundância.</p>
         <div id="reachCoverage" style="height: 240px;"></div>
         </div>
     </div>
@@ -247,18 +247,18 @@
 
 <div class="card mb-4">
 
-    <div class="card-header"><h2 class="h5 mb-0"><i class="bi bi-layers"></i> How deep it travels</h2></div>
+    <div class="card-header"><h2 class="h5 mb-0"><i class="bi bi-layers"></i> Número de saltos percorridos</h2></div>
     <div class="card-body">
-    <p class="text-secondary small">Share of reception observations at each hop count, with average SNR per depth — the cost of every extra hop is visible in the signal.</p>
+    <p class="text-secondary small">Percentagem de receções para cada número de saltos, com a SNR média correspondente. Permite observar a relação entre os saltos adicionais e a qualidade do sinal.</p>
     <div id="reachHops" style="height: 240px;"></div>
     </div>
 </div>
 
 <div class="card mb-4">
 
-    <div class="card-header"><h2 class="h5 mb-0"><i class="bi bi-clock-history"></i> Hour-of-day pattern</h2></div>
+    <div class="card-header"><h2 class="h5 mb-0"><i class="bi bi-clock-history"></i> Padrão por hora do dia</h2></div>
     <div class="card-body">
-    <p class="text-secondary small">Average audience per packet by hour (UTC), with every day's points behind it. Dips reveal schedule-dependent problems: a router that disappears at night, congested evenings, or duty-cycle limits.</p>
+    <p class="text-secondary small">Média de gateways por pacote em cada hora (UTC), com os pontos de cada dia em segundo plano. As quedas podem revelar problemas ligados ao horário: um router que desaparece à noite, congestionamento ao fim do dia ou limites do ciclo de transmissão.</p>
     <div id="reachHourly" style="height: 260px;"></div>
     </div>
 </div>
@@ -275,7 +275,7 @@
 {% if reach.total_packets > 0 %}
 const reach = {{ reach | tojson }};
 const dayDate = d => new Date((reach.day_floor + d * 86400) * 1000)
-    .toLocaleDateString(undefined, { month: 'short', day: 'numeric', timeZone: 'UTC' });
+    .toLocaleDateString('pt-PT', { month: 'short', day: 'numeric', timeZone: 'UTC' });
 const labels = reach.timeline.map(t => dayDate(t.day));
 const tc = window.ChartTheme.colors();
 const palette = {
@@ -331,20 +331,20 @@ new Chart(chartIn('reachTimeline'), {
     data: {
         labels,
         datasets: [
-            { label: 'median gateways per packet', data: reach.timeline.map(t => t.median_reach),
+            { label: 'Mediana de gateways por pacote', data: reach.timeline.map(t => t.median_reach),
               backgroundColor: window.ChartTheme.fade(palette.bar, 0.45), borderColor: palette.bar,
               borderWidth: 1, order: 2 },
-            { label: `% of packets heard by ≥ ${reach.robust_threshold} gateways (this node's Q1)`,
+            { label: `% de pacotes recebidos por ≥ ${reach.robust_threshold} gateways (Q1 deste node)`,
               data: reach.timeline.map(t => t.robust_pct), type: 'line', yAxisID: 'y2',
               borderColor: palette.ok, backgroundColor: palette.ok, pointRadius: 3, tension: 0.3,
               _secondary: true, order: 1 },
-            { label: `% of packets heard by ≥ ${reach.wide_threshold} gateways (Q3)`,
+            { label: `% de pacotes recebidos por ≥ ${reach.wide_threshold} gateways (Q3)`,
               data: reach.timeline.map(t => t.wide_pct), type: 'line', yAxisID: 'y2',
               borderColor: palette.wide, backgroundColor: palette.wide, pointRadius: 3, tension: 0.3,
               _secondary: true, order: 0 },
         ],
     },
-    options: reachChartDefaults('gateways', '% of packets'),
+    options: reachChartDefaults('gateways', '% de pacotes'),
 });
 
 // Audience distribution: packets heard by exactly N gateways.
@@ -353,11 +353,11 @@ new Chart(chartIn('reachHistogram'), {
     type: 'bar',
     data: {
         labels: histX,
-        datasets: [{ label: 'packets', data: reach.reach_histogram.map(h => h.packets),
+        datasets: [{ label: 'Pacotes', data: reach.reach_histogram.map(h => h.packets),
             backgroundColor: histX.map(n => n >= reach.wide_threshold ? palette.wide
                 : n >= reach.robust_threshold ? palette.ok : palette.muted) }],
     },
-    options: reachChartDefaults('packets'),
+    options: reachChartDefaults('Pacotes'),
 });
 
 // Audience concentration: share of receptions explained by the top-N gateways.
@@ -365,11 +365,11 @@ new Chart(chartIn('reachCoverage'), {
     type: 'line',
     data: {
         labels: reach.gateway_coverage.map(c => c.gateways),
-        datasets: [{ label: 'share of receptions', data: reach.gateway_coverage.map(c => c.pct),
+        datasets: [{ label: 'Percentagem de receções', data: reach.gateway_coverage.map(c => c.pct),
             borderColor: palette.bar, backgroundColor: window.ChartTheme.fade(palette.bar, 0.15),
             fill: true, pointRadius: 3, tension: 0.3 }],
     },
-    options: reachChartDefaults('% of receptions'),
+    options: reachChartDefaults('% de receções'),
 });
 
 // Hop depth: bars = share of receptions at each hop count (coloured by the
@@ -386,14 +386,14 @@ new Chart(chartIn('reachHops'), {
     data: {
         labels: reach.hops.map(h => h.hops),
         datasets: [
-            { label: 'share of receptions', data: reach.hops.map(h => h.pct),
+            { label: 'Percentagem de receções', data: reach.hops.map(h => h.pct),
               backgroundColor: reach.hops.map(h => hopScaleColor(h.hops)) },
-            { label: 'avg SNR at that depth', data: reach.hops.map(h => h.avg_snr), type: 'line',
+            { label: 'SNR média neste número de saltos', data: reach.hops.map(h => h.avg_snr), type: 'line',
               yAxisID: 'y2', borderColor: palette.info, backgroundColor: palette.info,
               pointRadius: 3, tension: 0.3, _secondary: true },
         ],
     },
-    options: reachChartDefaults('% of receptions', 'avg SNR (dB)'),
+    options: reachChartDefaults('% de receções', 'SNR média (dB)'),
 });
 
 // Hour-of-day pattern: every day's per-hour audience as faint points, then
@@ -406,17 +406,17 @@ new Chart(chartIn('reachHourly'), {
     data: {
         datasets: [
             ...dayIdx.map(d => ({
-                label: `day ${d}`, data: reach.hourly_points.filter(p => p.day === d)
+                label: `Dia ${d}`, data: reach.hourly_points.filter(p => p.day === d)
                     .map(p => ({ x: p.hour, y: p.reach })),
                 backgroundColor: window.ChartTheme.fade(palette.bar, 0.15), pointRadius: 3,
                 _hidden: true,
             })),
-            { label: 'median gateways per packet', type: 'line', showLine: true,
+            { label: 'Mediana de gateways por pacote', type: 'line', showLine: true,
               data: hours.map(h => ({ x: h, y: hourlyMap[h]?.median_reach ?? null })),
               borderColor: palette.ok, backgroundColor: palette.ok,
               borderWidth: 2.5, pointRadius: 3.5, pointHoverRadius: 5, tension: 0.35,
               spanGaps: true },
-            { label: 'average gateways per packet', type: 'line', showLine: true,
+            { label: 'Média de gateways por pacote', type: 'line', showLine: true,
               data: hours.map(h => ({ x: h, y: hourlyMap[h]?.avg_reach ?? null })),
               borderColor: palette.wide, backgroundColor: palette.wide, borderDash: [6, 4],
               borderWidth: 2, pointRadius: 0, tension: 0.35, spanGaps: true },
@@ -441,7 +441,7 @@ new Chart(chartIn('reachHourly'), {
             },
         },
         scales: {
-            x: { type: 'linear', title: { display: true, text: 'hour (UTC)', color: tc.text },
+            x: { type: 'linear', title: { display: true, text: 'Hora (UTC)', color: tc.text },
                  ticks: { color: tc.tick, stepSize: 2 }, grid: { color: tc.grid }, min: 0, max: 23 },
             y: { title: { display: true, text: 'gateways', color: tc.text },
                  ticks: { color: tc.tick }, grid: { color: tc.grid }, beginAtZero: true },
@@ -547,7 +547,7 @@ window.addEventListener('themeChanged', applyChartTheme);
           })
           .bindPopup(`<b>${escapeHtml(g.name || g.gateway_id)}</b><br>` +
               `<span style="opacity:.65"><a href="/node/${encodeURIComponent(String(g.gateway_id))}">${escapeHtml(g.gateway_id)}</a> · ${escapeHtml(g.short_name || '')}</span><br>` +
-              `${g.pct}% of packets · ${g.avg_hops ?? '?'} avg hops · ${g.distance_km ?? '?'} km`);
+              `${g.pct}% dos pacotes · ${g.avg_hops ?? '?'} saltos em média · ${g.distance_km ?? '?'} km`);
         // Visual node->gateway link for significant listeners.
         if (nodePos && g.pct >= 1) {
             L.polyline([nodePos, [g.lat, g.lon]], {
@@ -561,31 +561,31 @@ window.addEventListener('themeChanged', applyChartTheme);
             L.polyline([[g.lat, g.lon], [c.lat, c.lon]], {
                 weight: 1.5, opacity: 0.5, color: hopColor(g.avg_hops), dashArray: '4 4'
             }).addTo(map)
-              .bindPopup(`<b>${escapeHtml(g.name || g.gateway_id)}</b> → <b>${escapeHtml(c.short_name || c.node_name)}</b><br>${c.obs} packet${c.obs === 1 ? '' : 's'} carried this relay byte`);
+              .bindPopup(`<b>${escapeHtml(g.name || g.gateway_id)}</b> → <b>${escapeHtml(c.short_name || c.node_name)}</b><br>${c.obs} pacote${c.obs === 1 ? '' : 's'} com este byte de retransmissão`);
             L.circleMarker([c.lat, c.lon], {
                 radius: 4, weight: 1, color: hopColor(g.avg_hops),
                 fillColor: hopColor(g.avg_hops), fillOpacity: 0.8
             }).addTo(map)
               .bindPopup(`<b>${escapeHtml(c.node_name || c.hex_id)}</b><br>` +
                   `<span style="opacity:.65"><a href="/node/${encodeURIComponent(String(c.node_id))}">${escapeHtml(c.hex_id)}</a> · byte 0x${escapeHtml(c.last_byte)} · ${escapeHtml(c.short_name || '')}</span><br>` +
-                  `likely relay for ${escapeHtml(g.name || g.gateway_id)} · ${c.obs} packet${c.obs === 1 ? '' : 's'}`);
+                  `provável retransmissor de ${escapeHtml(g.name || g.gateway_id)} · ${c.obs} pacote${c.obs === 1 ? '' : 's'}`);
         });
     });
     if (nodePos) {
         L.circleMarker(nodePos, {
             radius: 8, weight: 2, color: 'var(--bs-primary, #0d6efd)',
             fillColor: 'var(--bs-primary, #0d6efd)', fillOpacity: 0.9
-        }).addTo(map).bindPopup(`<b>${escapeHtml({{ node.node_name | tojson }})}</b><br>this node`);
+        }).addTo(map).bindPopup(`<b>${escapeHtml({{ node.node_name | tojson }})}</b><br>este node`);
     }
     const legend = L.control({position: 'bottomleft'});
     legend.onAdd = () => {
         const d = L.DomUtil.create('div', 'reach-map-legend');
         // CSS gradient matching hopColor interpolation.
         const stops = [0, .25, .5, .75, 1].map(t => `${hopColor(t * maxHops)} ${Math.round(t * 100)}%`).join(',');
-        d.innerHTML = '<div>avg hops</div>' +
+        d.innerHTML = '<div>Média de saltos</div>' +
             `<div style="height:8px;width:140px;border-radius:4px;background:linear-gradient(to right, ${stops})"></div>` +
             `<div style="display:flex;justify-content:space-between"><span>0</span><span>${maxHops}</span></div>` +
-            '<div style="margin-top:2px">bubble = share · dashed = relay</div>';
+            '<div style="margin-top:2px">círculo = percentagem · tracejado = retransmissor</div>';
         return d;
     };
     legend.addTo(map);
@@ -597,7 +597,7 @@ window.addEventListener('themeChanged', applyChartTheme);
         const chip = L.control({position: 'topleft'});
         chip.onAdd = () => {
             const d = L.DomUtil.create('div', 'reach-map-legend');
-            d.innerHTML = `<b>${weighted.toFixed(2)} hops</b> avg depth · ${totObs} reception${totObs === 1 ? '' : 's'}`;
+            d.innerHTML = `<b>${weighted.toLocaleString('pt-PT', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} saltos</b> em média · ${totObs} ${totObs === 1 ? 'receção' : 'receções'}`;
             return d;
         };
         chip.addTo(map);
@@ -608,7 +608,7 @@ window.addEventListener('themeChanged', applyChartTheme);
     expand.onAdd = () => {
         const b = L.DomUtil.create('button', 'btn btn-sm btn-outline-secondary bg-body');
         b.innerHTML = '<i class="bi bi-arrows-fullscreen" aria-hidden="true"></i>';
-        b.title = 'Toggle full-screen height';
+        b.title = 'Alternar altura de ecrã inteiro';
         b.style.cursor = 'pointer';
         L.DomEvent.on(b, 'click', (e) => {
             L.DomEvent.stop(e);
