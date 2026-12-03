@@ -105,91 +105,6 @@
             max-height: 100%;
         }
 
-        .footer {
-            margin-top: 3rem;
-            padding: 1.25rem 0;
-            border-top: 1px solid var(--bs-border-color);
-            color: var(--bs-secondary-color);
-            background: color-mix(in srgb, var(--bs-tertiary-bg) 72%, transparent);
-        }
-
-        .footer-shell {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 1rem;
-            flex-wrap: wrap;
-        }
-
-        .footer-brand {
-            display: flex;
-            align-items: center;
-            gap: 0.7rem;
-            min-width: 14rem;
-        }
-
-        .footer-brand-icon {
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            width: 2.25rem;
-            height: 2.25rem;
-            border-radius: 0.65rem;
-            color: var(--bs-primary);
-            background: color-mix(in srgb, var(--bs-primary) 14%, transparent);
-            flex: 0 0 auto;
-        }
-
-        .footer-brand-title {
-            color: var(--bs-body-color);
-            font-weight: 800;
-            line-height: 1.1;
-        }
-
-        .footer-brand-subtitle {
-            font-size: 0.78rem;
-            color: var(--bs-secondary-color);
-        }
-
-        .footer-links,
-        .footer-notes {
-            display: flex;
-            align-items: center;
-            gap: 0.6rem;
-            flex-wrap: wrap;
-        }
-
-        .footer-pill {
-            display: inline-flex;
-            align-items: center;
-            gap: 0.4rem;
-            border: 1px solid var(--bs-border-color);
-            border-radius: 999px;
-            background: var(--bs-body-bg);
-            color: var(--bs-body-color);
-            padding: 0.35rem 0.65rem;
-            font-size: 0.82rem;
-            text-decoration: none;
-            line-height: 1.1;
-        }
-
-        .footer-pill:hover {
-            color: var(--bs-primary);
-            border-color: color-mix(in srgb, var(--bs-primary) 45%, var(--bs-border-color));
-            text-decoration: none;
-        }
-
-        .footer-pill-muted {
-            color: var(--bs-secondary-color);
-        }
-
-        @media (max-width: 767.98px) {
-            .footer-shell {
-                align-items: flex-start;
-                flex-direction: column;
-            }
-        }
-
         /* Node tooltip styles */
         .node-link {
             position: relative;
@@ -388,35 +303,34 @@
         <div class="container">
             <div class="footer-shell">
                 <div class="footer-brand">
-                    <span class="footer-brand-icon"><i class="bi bi-router"></i></span>
+                    <span class="footer-brand-icon" aria-hidden="true"><i class="bi bi-router"></i></span>
                     <div>
                         <div class="footer-brand-title">{{ APP_NAME }}</div>
                         <div class="footer-brand-subtitle">Monitorização da rede Meshtastic.PT</div>
                     </div>
                 </div>
 
-                <div class="footer-links">
-                    <a class="footer-pill" href="https://github.com/zenitraM/malla" target="_blank" rel="noopener noreferrer">
-                        <i class="bi bi-github"></i>
-                        Desenvolvido com Malla
+                <nav class="footer-links" aria-label="Links do rodapé">
+                    <a class="footer-link" href="https://github.com/zenitraM/malla" target="_blank" rel="noopener noreferrer" title="Desenvolvido com Malla — consultar o projeto original">
+                        <i class="bi bi-github" aria-hidden="true"></i>
+                        Projeto Malla
                     </a>
-                    <a class="footer-pill" href="https://meshtastic.pt/privacy" target="_blank" rel="noopener noreferrer">
-                        <i class="bi bi-shield-check"></i>
-                        Política de Privacidade
+                    <a class="footer-link" href="https://meshtastic.pt/privacy" target="_blank" rel="noopener noreferrer">
+                        Privacidade
                     </a>
-                    <button class="footer-pill" id="cookie-settings-button" type="button">
-                        <i class="bi bi-cookie"></i>
+                    <button class="footer-link" id="cookie-settings-button" type="button">
                         Cookies
                     </button>
-                </div>
+                </nav>
 
-                <div class="footer-notes">
-                    {% if GIT_SHA %}<a class="footer-pill footer-pill-muted" href="https://github.com/meshtastic-pt/malha/commit/{{ GIT_SHA }}" title="Commit desta versão"><code>{{ GIT_SHA[:7] }}</code></a>{% endif %}
-                    <span class="footer-pill footer-pill-muted">Nodes: <span id="footer-node-count">—</span></span>
-                    <span class="footer-pill footer-pill-muted">
-                        <i class="bi bi-database-dash"></i>
-                        {% if APP_CONFIG.data_retention_hours %}Retenção de dados: {{ APP_CONFIG.data_retention_hours }} horas{% else %}Histórico sem limite de retenção configurado{% endif %}
-                    </span>
+                <div class="footer-meta">
+                    <div class="footer-notes">
+                        <span><span id="footer-node-count">—</span> nodes</span>
+                        <span class="footer-retention" title="{% if APP_CONFIG.data_retention_hours %}Retenção de dados: {{ APP_CONFIG.data_retention_hours }} horas{% else %}Histórico sem limite de retenção configurado{% endif %}">
+                            {% if APP_CONFIG.data_retention_hours %}Histórico: {{ APP_CONFIG.data_retention_hours }} h{% else %}Histórico sem limite{% endif %}
+                        </span>
+                    </div>
+                    {% if GIT_SHA %}<a class="footer-version" href="https://github.com/meshtastic-pt/malha/commit/{{ GIT_SHA }}" title="Consultar o commit desta versão">Versão <code>{{ GIT_SHA[:7] }}</code></a>{% endif %}
                 </div>
             </div>
         </div>

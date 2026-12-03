@@ -130,3 +130,111 @@
 .app-navbar .capture-health[data-state="stale"] .capture-health-dot {
   background: #b42318;
 }
+
+/* Footer: brand and navigation above a quiet row of network details. */
+.footer {
+  margin-top: 3rem;
+  padding: 1.5rem 0 1rem;
+  background: var(--malla-surface-2);
+  border-top: 1px solid var(--malla-border);
+  color: var(--malla-text-muted);
+}
+.footer-shell {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 1.25rem 2rem;
+}
+.footer-brand {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+.footer-brand-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 2.5rem;
+  height: 2.5rem;
+  border-radius: 0.75rem;
+  background: var(--malla-primary-soft);
+  color: var(--malla-primary-strong);
+  font-size: 1.1rem;
+}
+.footer-brand-title {
+  color: var(--malla-text);
+  font-size: 1rem;
+  font-weight: 700;
+  line-height: 1.5;
+}
+.footer-brand-subtitle { font-size: 0.78rem; }
+.footer-links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 1.5rem;
+}
+.footer .footer-link,
+.footer .footer-version {
+  /* Override the upstream dark theme's global blue link colour. */
+  color: var(--malla-text-muted) !important;
+  text-decoration: none;
+  transition: color 150ms ease;
+}
+.footer .footer-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.5rem 0;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  font-size: 0.82rem;
+  cursor: pointer;
+}
+.footer .footer-link:hover,
+.footer .footer-version:hover {
+  color: var(--malla-primary-strong) !important;
+  text-decoration: underline;
+  text-underline-offset: 0.25em;
+}
+.footer a:focus-visible,
+.footer button:focus-visible {
+  outline: 2px solid var(--malla-primary-strong);
+  outline-offset: 4px;
+  border-radius: 2px;
+}
+.footer-meta {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.75rem 1.5rem;
+  border-top: 1px solid var(--malla-border);
+  padding-top: 0.875rem;
+  font-size: 0.75rem;
+}
+.footer-notes {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+}
+.footer-retention {
+  border-left: 1px solid var(--malla-border);
+  padding-left: 1rem;
+}
+.footer-version { white-space: nowrap; }
+.footer-version code {
+  margin-left: 0.25rem;
+  color: inherit;
+  font-size: 1em;
+}
+@media (max-width: 767.98px) {
+  .footer-shell {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.75rem;
+  }
+  .footer-links { gap: 0.25rem 1.25rem; }
+}
