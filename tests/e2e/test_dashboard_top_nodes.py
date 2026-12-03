@@ -71,7 +71,7 @@ def test_local_home_survives_refresh_range_and_theme_changes(
             expected_background
         )
 
-    with page.expect_response("**/api/v1/stats/summary?range=24h&*"):
+    with page.expect_response("**/api/v1/stats/dashboard?range=24h&*"):
         page.locator('#timelineRangeButtons [data-range="24h"]').click()
     expect(page.locator("#timelinePeriodLabel")).to_have_text("Últimas 24 horas")
     page.wait_for_function("timelineData?.granularity === 'hour'")
@@ -80,22 +80,3 @@ def test_local_home_survives_refresh_range_and_theme_changes(
         expect(page.locator("#refresh-now")).to_be_enabled(timeout=20000)
     expect(page.locator("#topNodesRanking .top-node-item").first).to_be_visible()
     assert not errors, errors
-
-
-@pytest.mark.e2e
-def test_home_hop_chart_counts_valid_v1_packet_hops(page: Page, test_server_url: str):
-    """Routing shows packet hop counts, including gaps and direct receptions."""
-    page.route(
-        "**/api/v1/packets?**",
-        lambda route: route.fulfill(
-            json={
-                "data": [{"hop_count": h} for h in (0, 0, 1, 3, None, -1, 8)],
-                "meta": {"pagination": {"has_next": False}},
-            }
-        ),
-    )
-    page.goto(test_server_url)
-    page.wait_for_function("!!chartInstances.hopDistributionChart", timeout=20000)
-    data = page.evaluate("chartInstances.hopDistributionChart.data.datasets[0].data")
-    assert data == [2, 1, 0, 1]
-    expect(page.locator("#hopDistributionCaption")).to_contain_text("direto 50.0%")

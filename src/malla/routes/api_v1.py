@@ -41,6 +41,8 @@ from ..database.repositories import (
 )
 from ..models.traceroute import TraceroutePacket
 from ..services.analytics_service import AnalyticsService
+from ..services.dashboard_service import RANGES as DASHBOARD_RANGES
+from ..services.dashboard_service import get_dashboard_summary
 from ..services.gateway_service import GatewayService
 from ..services.location_service import LocationService
 from ..services.meshtastic_service import MeshtasticService
@@ -2190,6 +2192,25 @@ def stats_summary() -> Response:
     return _ok(data, {"query": {"range": range_key, "tz_offset": tz_offset}})
 
 
+@api_v1_bp.route("/stats/dashboard")
+def dashboard_summary() -> Response:
+    """All home metrics, computed over the same exact time window."""
+    range_key = _parse_enum("range", tuple(DASHBOARD_RANGES), "7d")
+    since, until = _parse_timestamp("since"), _parse_timestamp("until")
+    if range_key == "custom":
+        if since is None and until is None:
+            raise APIError("invalid_parameter", "Custom range requires since or until")
+        if since is not None and until is not None and since >= until:
+            raise APIError("invalid_parameter", "since must be before until")
+    elif since is not None or until is not None:
+        raise APIError("invalid_parameter", "since and until require range=custom")
+    offset = max(-720, min(840, _parse_int("tz_offset", 0) or 0))
+    data = get_dashboard_summary(range_key, since, until, offset)
+    response = _ok(data, {"query": {"range": range_key, "tz_offset": offset}})
+    response.headers["Cache-Control"] = "no-store"
+    return response
+
+
 @api_v1_bp.route("/locations")
 def locations_list() -> Response:
     """Bulk latest position per node (mirrors the legacy /api/locations rows).
@@ -3339,6 +3360,56 @@ def _build_openapi() -> dict[str, Any]:
                     "responses": {
                         "200": _json_response("Summary.", {"type": "object"}),
                         "400": _error_response_schema("Invalid range."),
+                    },
+                }
+            },
+            "/api/v1/stats/dashboard": {
+                "get": {
+                    "tags": ["meta"],
+                    "summary": "Consistent, window-scoped home dashboard",
+                    "description": "Every metric and chart uses the same [since, until) "
+                    "packet window, including the current hour. Cached snapshots expire "
+                    "within 30 seconds. Retention caps the start; future ends are capped "
+                    "at now. Inactive nodes are addressed recipients without transmissions "
+                    "in the window. Recent packets cover its final hour.",
+                    "parameters": [
+                        {
+                            "name": "range",
+                            "in": "query",
+                            "schema": {
+                                "type": "string",
+                                "enum": list(DASHBOARD_RANGES),
+                                "default": "7d",
+                            },
+                        },
+                        {
+                            "name": "since",
+                            "in": "query",
+                            "schema": {"type": "string"},
+                            "description": "Custom start, ISO-8601 or Unix seconds.",
+                        },
+                        {
+                            "name": "until",
+                            "in": "query",
+                            "schema": {"type": "string"},
+                            "description": "Custom exclusive end, ISO-8601 or Unix seconds.",
+                        },
+                        {
+                            "name": "tz_offset",
+                            "in": "query",
+                            "schema": {
+                                "type": "integer",
+                                "minimum": -720,
+                                "maximum": 840,
+                                "default": 0,
+                            },
+                        },
+                    ],
+                    "responses": {
+                        "200": _json_response(
+                            "Dashboard snapshot.", {"type": "object"}
+                        ),
+                        "400": _error_response_schema("Invalid time window."),
                     },
                 }
             },

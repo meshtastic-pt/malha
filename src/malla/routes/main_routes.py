@@ -3,13 +3,11 @@ Main routes for the Meshtastic Mesh Health Web UI
 """
 
 import logging
+import sqlite3
 
 from flask import Blueprint, render_template, request
 
-# Import from the new modular architecture
-from ..database.repositories import (
-    DashboardRepository,
-)
+from ..database.connection import required_tables_missing
 
 logger = logging.getLogger(__name__)
 main_bp = Blueprint("main", __name__)
@@ -17,32 +15,11 @@ main_bp = Blueprint("main", __name__)
 
 @main_bp.route("/")
 def dashboard():
-    """Dashboard route with network statistics."""
-    try:
-        # Get basic dashboard stats
-        stats = DashboardRepository.get_stats()
-
-        # Get gateway count from the quarter rollup (the full statistics
-        # distribution is only needed on the gateway pages).
-        from ..services.gateway_service import GatewayService
-
-        gateway_count = GatewayService.get_gateway_count(hours=24)
-
-        return render_template(
-            "dashboard.html",
-            stats=stats,
-            gateway_count=gateway_count,
-        )
-    except Exception as e:
-        logger.error(f"Error loading dashboard: {e}")
-        # Fallback to basic stats without gateway info
-        stats = DashboardRepository.get_stats()
-        return render_template(
-            "dashboard.html",
-            stats=stats,
-            gateway_count=0,
-            error_message="Some dashboard features may be unavailable",
-        )
+    """Render the home shell; all metrics arrive in a window-scoped snapshot."""
+    # Keep the existing bootstrap guidance without running legacy aggregates.
+    if required_tables_missing():
+        raise sqlite3.OperationalError("Database not initialized")
+    return render_template("dashboard.html")
 
 
 @main_bp.route("/map")

@@ -40,6 +40,7 @@ export class AutoRefresh {
                 this.stopTimer();
             } else if (!this.userPaused) {
                 this.startTimer();
+                this.tick();
             }
         });
     }
@@ -56,6 +57,7 @@ export class AutoRefresh {
 
     startTimer() {
         this.stopTimer();
+        if (document.hidden || this.userPaused) return;
         this.timer = setInterval(() => this.tick(), this.options.intervalMs);
     }
 
@@ -71,9 +73,11 @@ export class AutoRefresh {
         if (typeof this.options.onRefresh !== 'function') return;
         this.refreshing = true;
         try {
-            await this.options.onRefresh();
-            this.lastUpdated = new Date();
-            this.renderStatus();
+            const updated = await this.options.onRefresh();
+            if (updated !== false) {
+                this.lastUpdated = new Date();
+                this.renderStatus();
+            }
         } finally {
             this.refreshing = false;
         }
@@ -85,6 +89,7 @@ export class AutoRefresh {
             this.stopTimer();
         } else {
             this.startTimer();
+            this.tick();
         }
         this.renderButton();
         this.renderStatus();

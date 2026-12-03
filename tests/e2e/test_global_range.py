@@ -179,5 +179,5 @@ def test_dashboard_preserves_shared_range_url_on_load(page: Page, test_server_ur
     page.wait_for_selector("#timelineRangeButtons", timeout=10000)
     page.wait_for_timeout(600)
     assert "range=6h" in page.url
-    active = page.locator("#timelineRangeButtons button.active")
-    assert active.get_attribute("data-range") == "24h"
+    expect(page.locator("#timelinePeriodLabel")).to_have_text("Últimas 6 horas")
+    expect(page.locator("#timelineRangeButtons button.active")).to_have_count(0)

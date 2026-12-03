@@ -20,7 +20,7 @@ class TestMainRoutes:
         assert response.status_code == 200
         assert b"Dashboard" in response.data
         assert b"Mensagens" in response.data
-        assert b"Nodes conhecidos" in response.data
+        assert b"Nodes observados" in response.data
         assert b"Nodes ativos" in response.data
 
     @pytest.mark.integration
