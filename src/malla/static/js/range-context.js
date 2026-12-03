@@ -161,7 +161,7 @@
         if (!bar) {
             bar = document.createElement("div");
             bar.id = "globalRangeBar";
-            bar.className = "navbar-nav flex-row align-items-center gap-1 ms-lg-2";
+            bar.className = "navbar-nav flex-row align-items-center gap-1 ms-xl-2";
             bar.innerHTML =
                 '<div class="dropdown">' +
                 '  <button id="globalRangeButton" class="btn btn-outline-secondary btn-sm dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true" title="Período global" aria-label="Período global">' +
