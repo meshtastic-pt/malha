@@ -209,11 +209,11 @@ class DarkModeToggle {
      */
     getThemeTooltip(preference, effective) {
         const tooltips = {
-            'light': 'Switch to dark mode',
-            'dark': 'Switch to auto mode',
-            'auto': `Auto mode (currently ${effective}) - Switch to light mode`
+            'light': 'Mudar para o tema escuro',
+            'dark': 'Mudar para o tema automático',
+            'auto': `Tema automático (atualmente ${effective === 'dark' ? 'escuro' : 'claro'}) — mudar para o tema claro`
         };
-        return tooltips[preference] || 'Toggle theme';
+        return tooltips[preference] || 'Alternar tema';
     }
 
     /**
@@ -224,11 +224,11 @@ class DarkModeToggle {
      */
     getThemeAriaLabel(preference, effective) {
         const labels = {
-            'light': 'Currently light mode, click to switch to dark mode',
-            'dark': 'Currently dark mode, click to switch to auto mode',
-            'auto': `Currently auto mode (${effective}), click to switch to light mode`
+            'light': 'Tema claro ativo. Clique para mudar para o tema escuro',
+            'dark': 'Tema escuro ativo. Clique para mudar para o tema automático',
+            'auto': `Tema automático ativo (${effective === 'dark' ? 'escuro' : 'claro'}). Clique para mudar para o tema claro`
         };
-        return labels[preference] || 'Toggle theme mode';
+        return labels[preference] || 'Alternar tema';
     }
 }
 

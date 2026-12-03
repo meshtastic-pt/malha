@@ -142,10 +142,10 @@ class TimezoneToggle {
      */
     getTimezoneTooltip(preference) {
         const tooltips = {
-            'local': 'Switch to UTC timezone',
-            'utc': 'Switch to browser timezone'
+            'local': 'Mudar para o fuso horário UTC',
+            'utc': 'Mudar para o fuso horário do navegador'
         };
-        return tooltips[preference] || 'Toggle timezone';
+        return tooltips[preference] || 'Alternar fuso horário';
     }
 
     /**
@@ -155,10 +155,10 @@ class TimezoneToggle {
      */
     getTimezoneAriaLabel(preference) {
         const labels = {
-            'local': 'Currently showing local time, click to switch to UTC',
-            'utc': 'Currently showing UTC time, click to switch to local time'
+            'local': 'A mostrar a hora local. Clique para mudar para UTC',
+            'utc': 'A mostrar a hora UTC. Clique para mudar para a hora local'
         };
-        return labels[preference] || 'Toggle timezone';
+        return labels[preference] || 'Alternar fuso horário';
     }
 
     /**
